@@ -60,8 +60,13 @@ Many routines are the same as Lua's string module:
 The documentation of these functions can be found in the Lua manual[3].
 
 Note: `utf8.len` and `utf8.reverse` also accept an optional trailing `lax`
-boolean (an extension): when true, invalid UTF-8 sequences are processed
-leniently instead of raising an error.
+boolean (an extension for `utf8.reverse`): when true, invalid UTF-8 sequences
+are processed leniently instead of raising an error. For `utf8.reverse`, `lax`
+also changes the result for valid input: without it, combining marks stay
+after the character they follow (`utf8.reverse("e\u{301}x")` gives
+`"xe\u{301}"`); with it, each code point is reversed on its own. Other
+grapheme clusters, such as flags and emoji ZWJ sequences, are reversed code
+point by code point in both modes.
 
 [3]: https://www.lua.org/manual/5.4/manual.html#6.5
 
@@ -486,7 +491,8 @@ Estimated affected users: < 5 out of 22 dependent packages (most don't pass `amb
 
 - Add Lua 5.3 spec test-suite
 - More test cases
-- Grapheme-compose support, and its effect on `utf8.reverse` and `utf8.width`
+- Full grapheme-cluster support in `utf8.reverse` and `utf8.width`: combining
+  marks are handled, but other clusters such as emoji ZWJ sequences are not
 
 
 ## License

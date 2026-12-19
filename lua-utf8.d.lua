@@ -102,8 +102,10 @@ function utf8.lower(s) end
 --- @return string ...
 function utf8.match(s, pattern, init) end
 
---- Returns the reverse of s. Reverses by character, not by byte. When lax is
---- true, invalid sequences are reversed leniently without raising an error.
+--- Returns the reverse of s. Reverses by character, not by byte, and keeps
+--- combining marks after the character they follow. When lax is true, each
+--- code point is reversed on its own, and invalid sequences are reversed
+--- leniently without raising an error.
 --- @param s string
 --- @param lax? boolean
 --- @return string
