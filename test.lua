@@ -232,6 +232,15 @@ assert_error(function() E "%xG" end, "invalid escape 'G'")
 assert_error(function() E "%uA" end, "invalid escape 'A'")
 assert_error(function() E "%{123" end, "unfinished escape")
 assert_error(function() E "%x{}" end, "invalid escape: expected digit")
+-- escape values are limited to U+10FFFF; larger ones used to abort on an
+-- assert, produce invalid UTF-8 or wrap around modulo 2^32
+assert(get_codes(E "%x{10FFFF}%1114111%x{000000000041}") == '1114111 1114111 65')
+assert_error(function() E "%x{110000}" end, "escape value out of range")
+assert_error(function() E "%1114112" end, "escape value out of range")
+assert_error(function() E "%x{FFFFFFFF}" end, "escape value out of range")
+assert_error(function() E "%2147483648" end, "escape value out of range")
+assert_error(function() E "%4294967296" end, "escape value out of range")
+assert_error(function() E "%x100000041" end, "escape value out of range")
 -- a bare "%x" at end of input takes parse_escape_prefix's fallback path
 assert(E("%x") == "x")
 

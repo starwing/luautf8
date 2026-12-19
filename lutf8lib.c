@@ -1098,6 +1098,8 @@ static void luE_parse(lua_State *L, lu_Slice *sl, int hex, utfint *pch) {
             break;
         } else
             luaL_error(L, "invalid escape '%c'", ch);
+        if (code > (LU_MAXCP - ch) / (hex ? 16 : 10))
+            luaL_error(L, "escape value out of range");
         code *= hex ? 16 : 10;
         code += ch;
         digits++;
