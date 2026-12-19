@@ -241,8 +241,10 @@ assert_error(function() E "%x{FFFFFFFF}" end, "escape value out of range")
 assert_error(function() E "%2147483648" end, "escape value out of range")
 assert_error(function() E "%4294967296" end, "escape value out of range")
 assert_error(function() E "%x100000041" end, "escape value out of range")
--- a bare "%x" at end of input takes parse_escape_prefix's fallback path
-assert(E("%x") == "x")
+-- %x and %u need digits at the end of the input too, as documented
+for _, e in ipairs { "%x", "%X", "%u", "%U", "a%x" } do
+   assert_error(function() E(e) end, "invalid escape: expected digit")
+end
 
 
 -- test codes

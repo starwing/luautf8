@@ -1080,7 +1080,7 @@ static void luE_parse(lua_State *L, lu_Slice *sl, int hex, utfint *pch) {
     const char *s = sl->s, *e = sl->e;
     utfint      code = 0;
     int         in_bracket = 0, closed = 0, digits = 0;
-    if (*s == '{') ++s, in_bracket = 1;
+    if (s < e && *s == '{') ++s, in_bracket = 1;
     for (; s < e; ++s) {
         utfint ch = (unsigned char)*s;
         if (ch >= '0' && ch <= '9')
@@ -1125,10 +1125,8 @@ static int luE_prefix(lua_State *L, lu_Slice *sl, utfint *ch) {
     case 'X': hex = 1; /* FALLTHROUGH */
     case 'u':
     case 'U':
-        if (s + 1 < e) {
-            ++s;
-            break;
-        } /* FALLTHROUGH */
+        ++s;
+        break;
     default:
         s = luU_decodechecked(L, s, ch);
         sl->s = s;
