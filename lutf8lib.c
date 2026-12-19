@@ -1120,7 +1120,7 @@ static void luE_parse(lua_State *L, lu_Slice *sl, int hex, utfint *pch) {
     sl->s = s;
 }
 
-static int luE_prefix(lua_State *L, lu_Slice *sl, utfint *ch) {
+static void luE_prefix(lua_State *L, lu_Slice *sl, utfint *ch) {
     const char *s = sl->s, *e = sl->e;
     int         hex = 0;
     if (s >= e) luaL_error(L, "unfinished escape");
@@ -1140,11 +1140,10 @@ static int luE_prefix(lua_State *L, lu_Slice *sl, utfint *ch) {
     default:
         s = luU_decodechecked(L, s, ch);
         sl->s = s;
-        return 0;
+        return;
     }
     sl->s = s;
     luE_parse(L, sl, hex, ch);
-    return 1;
 }
 
 static int Lutf8_escape(lua_State *L) {
