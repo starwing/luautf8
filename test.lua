@@ -199,6 +199,9 @@ do
    assert(utf8.reverse(s .. " ", true) == " ेत्समन")
    assert(utf8.match(s .. '\2', "%g+") == s)
    assert_fail(function() utf8.reverse(E "%xD800") end, "invalid UTF%-8 code")
+   -- README example: lax mode reverses each code point on its own
+   assert(utf8.reverse("e\204\129x") == "xe\204\129")
+   assert(utf8.reverse("e\204\129x", true) == "x\204\129e")
    -- combining marks with no base character before them are kept
    assert(utf8.reverse("\204\129") == "\204\129")
    assert(utf8.reverse("\204\129\204\162ab") == "ba\204\129\204\162")
