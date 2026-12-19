@@ -968,9 +968,8 @@ static int Lutf8_sub(lua_State *L) {
 static int Lutf8_reverse(lua_State *L) {
     luaL_Buffer b;
     lu_Slice    sl = lu_checkslice(L, 1);
-    const char *prev, *pprev, *ends, *e = sl.e, *s = sl.s;
-    (void)ends;
-    int lax = lua_toboolean(L, 2);
+    const char *prev, *pprev, *e = sl.e, *s = sl.s;
+    int         lax = lua_toboolean(L, 2);
     luaL_buffinit(L, &b);
     if (lax) {
         for (prev = e; s < prev; e = prev) {
@@ -980,8 +979,9 @@ static int Lutf8_reverse(lua_State *L) {
     } else {
         for (prev = e; s < prev; prev = pprev) {
             utfint code = 0;
-            ends = luU_decodechecked(L, pprev = luU_prev(s, prev), &code);
-            assert(ends == prev);
+            pprev = luU_prev(s, prev);
+            if (luU_decodechecked(L, pprev, &code) != prev)
+                return luaL_error(L, "invalid UTF-8 code");
             if (luU_invalidcp(code)) return luaL_error(L, "invalid UTF-8 code");
             if (!luT_iscompose(code)) {
                 luaL_addlstring(&b, pprev, e - pprev);
