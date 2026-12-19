@@ -702,6 +702,9 @@ assert(utf8.normalize_nfc("\199\160\205\129\204\168") == "\196\132\204\135\204\1
 -- Fixing another issue with ordering of combining marks after a codepoint decomposes
 -- to a starter followed by 1 or 2 combining marks:
 assert(utf8.normalize_nfc("\199\155\204\155\204\131\204\155") == "\198\175\204\155\204\136\204\128\204\131")
+-- Long runs of out-of-order marks outgrow the fixed-size vector
+assert(utf8.normalize_nfc("x" .. ("\204\129\204\150"):rep(40)) ==
+   "x" .. ("\204\150"):rep(40) .. ("\204\129"):rep(40))
 
 -- Regression tests: characters with NFC_QC=Maybe (Unicode 17.0).  They are
 -- already NFC on their own, so they must only be decomposed when the context
