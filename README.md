@@ -88,26 +88,38 @@ Some routines are new, providing Unicode-specific functions:
 
 ### `utf8.escape(s)`
 
-Escapes string `s` to UTF-8 format. Supports several escape formats:
+Expands the escape sequences in string `s` into UTF-8 characters. Supports
+several escape formats:
 
 - `%ddd` - decimal number of any length: converts Unicode code point to UTF-8 format
 - `%{ddd}` - same as `%ddd` but with brackets
-- `%uddd` - same as `%ddd`, 'u' stands for Unicode
+- `%uddd` - same as `%ddd`, 'u' stands for Unicode (the number is still decimal)
 - `%u{ddd}` - same as `%{ddd}`
 - `%xhhh` - hexadecimal version of `%ddd`
 - `%x{hhh}` - same as `%xhhh`
-- `%?` - '?' stands for any other character: escapes this character
+- `%Uddd`, `%U{ddd}`, `%Xhhh`, `%X{hhh}` - same as the lowercase forms
+- `%?` - '?' stands for any other character: the `%` is removed and the
+  character is kept, so `%%` gives `%`
 
-Returns the escaped UTF-8 string.
+Without brackets, a number ends at the first character that is not a digit,
+and that character is kept as it is: `%x48i` gives `Hi`. Use the bracket
+form when a digit follows: `%{65}0` gives `A0`, while `%650` gives U+028A.
+
+Code points above U+10FFFF are rejected. Surrogates (U+D800 to U+DFFF) are
+accepted, but the result is not valid UTF-8, so functions such as
+`utf8.codepoint` reject it unless their `lax` argument is given.
+
+Returns the expanded UTF-8 string.
 
 Malformed escapes raise an error, including a trailing `%`, a missing closing
-`}` for `%{...}`, or a missing digit after `%x`, `%u`, or `%{`.
+`}` for `%{...}`, a missing digit after `%x`, `%u`, or `%{`, a character
+other than a digit between brackets, and a code point above U+10FFFF.
 
 **Example:**
 ```lua
 local u = utf8.escape
-print(u"%123%u123%{123}%u{123}%xABC%x{ABC}")
-print(u"%%123%?%d%%u")
+print(u"%123%u123%{123}%u{123}%xABC%x{ABC}") --> "{{{{\u{ABC}\u{ABC}"
+print(u"%%123%?%d%%u")                        --> "%123?d%u"
 ```
 
 ### `utf8.charpos(s [, n]) --> position, codepoint`
