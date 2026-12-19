@@ -513,21 +513,6 @@ static int luN_fixmust1(lu_NFC *ctx, size_t i) {
     return 1;
 }
 
-/* Handle a combining mark that must become two codepoints; returns continue. */
-static int luN_fixmust2(lu_NFC *ctx, size_t i) {
-    nfc_table *mark_entry = luN_quickcheck(ctx->vector[i] >> 8);
-    luV_grow(ctx, ctx->vec_size + 1);
-    memmove(&ctx->vector[i + 2], &ctx->vector[i + 1],
-            sizeof(uint32_t) * (ctx->vec_size - i - 1));
-    ctx->vector[i] = (mark_entry->data1 << 8)
-                   | luN_findcanon(mark_entry->data1);
-    ctx->vector[i + 1] = (mark_entry->data2 << 8)
-                       | luN_findcanon(mark_entry->data2);
-    ctx->vec_size++;
-    ctx->fixedup = 1;
-    return 1;
-}
-
 static int luN_fixdecomp2(
         lu_NFC *ctx, size_t i, int markcc, utfint mark,
         decompose_table *decomp) {
@@ -586,8 +571,9 @@ static int luN_fixone(lu_NFC *ctx, size_t i) {
     if (!mark_entry) return 0;
     switch (mark_entry->reason) {
     case REASON_MUST_CONVERT_1: return luN_fixmust1(ctx, i);
-    case REASON_MUST_CONVERT_2: return luN_fixmust2(ctx, i);
     case REASON_COMBINING_MARK: return luN_fix(ctx, i);
+    /* luN_expandmust2 has expanded these already */
+    case REASON_MUST_CONVERT_2: return 0;
     /* MAYBE ones are starters, so they never reach the combining run */
     case REASON_MAYBE_CONVERT_1:
     case REASON_MAYBE_CONVERT_2: return 0;
@@ -608,7 +594,7 @@ static void luN_emit(lu_NFC *ctx) {
 }
 
 /* Expand all marks that must become two codepoints, in one pass from the
- * end, as luN_fixmust2 would one by one (which takes quadratic time). */
+ * end (expanding them one by one in place takes quadratic time). */
 static void luN_expandmust2(lu_NFC *ctx) {
     size_t     i, j, n = 0;
     nfc_table *mark_entry;
