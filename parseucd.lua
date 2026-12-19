@@ -349,9 +349,10 @@ end
 
 local function write_canon_cls_table(name, ucd)
     io.write("UD_STATIC struct canon_cls_table " .. name .. "_table[] = {\n")
-    local start, prev = { canon_cls = 0 }, { canon_cls = 0 }
+    local start, prev = { canon_cls = 0 }, { canon_cls = 0, cp = -1 }
     for _, data in ipairs(ucd) do
-        if data.canon_cls ~= prev.canon_cls then
+        -- a gap (unassigned code points, class 0) also ends a range
+        if data.canon_cls ~= prev.canon_cls or data.cp > prev.cp + 1 then
             if prev.canon_cls ~= 0 then
                 io.write(("    { 0x%X, 0x%X, %d },\n"):format(start.cp, prev.cp, prev.canon_cls))
             end
