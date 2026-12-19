@@ -988,6 +988,7 @@ static int Lutf8_reverse(lua_State *L) {
                 e = pprev;
             }
         }
+        luaL_addlstring(&b, s, e - s); /* marks with no base before them */
     }
     luaL_pushresult(&b);
     return 1;
