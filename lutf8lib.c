@@ -1076,6 +1076,16 @@ lu_converters(X)
 
 /* unicode extra interface */
 
+static void luE_error(lua_State *L, const char *s) {
+    utfint      ch;
+    const char *e = luU_decode(s, &ch, 1);
+    /* show the whole character, or the byte value if it is not printable */
+    if (e == NULL || ch < 0x20 || (ch >= 0x7F && ch < 0xA0))
+        luaL_error(L, "invalid escape '<\\%d>'", (unsigned char)*s);
+    lua_pushlstring(L, s, e - s);
+    luaL_error(L, "invalid escape '%s'", lua_tostring(L, -1));
+}
+
 static void luE_parse(lua_State *L, lu_Slice *sl, int hex, utfint *pch) {
     const char *s = sl->s, *e = sl->e;
     utfint      code = 0;
@@ -1094,10 +1104,10 @@ static void luE_parse(lua_State *L, lu_Slice *sl, int hex, utfint *pch) {
             closed = 1;
             break;
         } else if (!in_bracket) {
-            if (digits == 0) luaL_error(L, "invalid escape '%c'", ch);
+            if (digits == 0) luE_error(L, s);
             break;
         } else
-            luaL_error(L, "invalid escape '%c'", ch);
+            luE_error(L, s);
         if (code > (LU_MAXCP - ch) / (hex ? 16 : 10))
             luaL_error(L, "escape value out of range");
         code *= hex ? 16 : 10;
