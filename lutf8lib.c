@@ -983,7 +983,7 @@ static int Lutf8_reverse(lua_State *L) {
             if (luU_decodechecked(L, pprev, &code) != prev)
                 return luaL_error(L, "invalid UTF-8 code");
             if (luU_invalidcp(code)) return luaL_error(L, "invalid UTF-8 code");
-            if (!luT_iscompose(code)) {
+            if (code < compose_table[0].first || !luT_iscompose(code)) {
                 luaL_addlstring(&b, pprev, e - pprev);
                 e = pprev;
             }
