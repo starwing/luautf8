@@ -757,7 +757,8 @@ static int luN_next(lu_NFC *ctx, const char **new_s) {
         return (ctx->has_virtual = 1), 1;
     }
     if (ctx->s >= ctx->e) return 0;
-    *new_s = luU_decode(ctx->s, &ctx->ch, 1), assert(*new_s != NULL);
+    *new_s = luU_decode(ctx->s, &ctx->ch, 1);
+    if (*new_s == NULL) luaL_error(ctx->L, "string is not valid UTF-8");
     return (ctx->has_virtual = 0), 1;
 }
 
