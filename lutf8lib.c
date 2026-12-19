@@ -717,7 +717,7 @@ static void luN_convertstarter(lu_NFC *ctx) {
     conv1 = ctx->entry->data1;
     conv2 = ctx->entry->data2;
     cc2 = luN_findcanon(conv2);
-    assert(cc2); /* the second piece is always a combining mark */
+    assert(cc2); /* data1 is a starter, and two starters went to luN_expand */
     luN_splitconvert(ctx, conv1, conv2, cc2, cc2);
 }
 
@@ -2209,7 +2209,7 @@ static int luN_checkcp(
     return 1;
 }
 
-/* Scan from 's' to 'e'; return 1 if already NFC, else 0 and set *starter_p */
+/* Return 1 if v is already NFC; else 0, with v->s at the last starter */
 static int luN_scan(lua_State *L, lu_Slice *v, utfint *st, int *pc) {
     const char *np, *p = v->s, *e = v->e;
     utfint      ch = 0;
