@@ -199,6 +199,10 @@ do
    assert(utf8.reverse(s .. " ", true) == " ेत्समन")
    assert(utf8.match(s .. '\2', "%g+") == s)
    assert_fail(function() utf8.reverse(E "%xD800") end, "invalid UTF%-8 code")
+   -- combining marks with no base character before them are kept
+   assert(utf8.reverse("\204\129") == "\204\129")
+   assert(utf8.reverse("\204\129\204\162ab") == "ba\204\129\204\162")
+   assert(utf8.reverse("a\204\129b") == "ba\204\129")
    -- stray continuation bytes after a character used to abort on an assert
    for _, bad in ipairs { "a\128", "abc\128", "a\128\128", "\195\169\128", "\128" } do
       assert_error(function() utf8.reverse(bad) end, "invalid UTF%-8 code")
