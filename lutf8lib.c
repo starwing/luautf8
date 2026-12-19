@@ -105,14 +105,14 @@ static const char *luU_offset(lu_Slice s, lua_Integer off, lua_Integer idx) {
     }
 }
 
-static const char *luU_relat(lu_Slice s, int idx) {
+static const char *luU_relat(lu_Slice s, lua_Integer idx) {
     if (idx >= 0) return luU_offset(s, 1, idx - 1);
     return luU_offset(s, s.e - s.s + 1, idx);
 }
 
 static int luU_range(lu_Slice s, lua_Integer *i, lua_Integer *j) {
-    const char *ps = luU_relat(s, (int)*i);
-    const char *pe = luU_relat(s, (int)*j);
+    const char *ps = luU_relat(s, *i);
+    const char *pe = luU_relat(s, *j);
     *i = (ps ? ps : (*i > 0 ? s.e : s.s)) - s.s;
     *j = (pe ? luU_next(pe, s.e) : (*j > 0 ? s.e : s.s)) - s.s;
     return *i < *j;
@@ -1160,7 +1160,7 @@ static int Lutf8_insert(lua_State *L) {
     int         nargs = 2;
     const char *first = e;
     if (lua_type(L, 2) == LUA_TNUMBER) {
-        int idx = (int)lua_tointeger(L, 2);
+        lua_Integer idx = lua_tointeger(L, 2);
         if (idx != 0) first = luU_relat(lu_newslice(s, e - s), idx);
         luaL_argcheck(L, first, 2, "invalid index");
         ++nargs;
@@ -1938,7 +1938,7 @@ static int luM_find(lua_State *L, int find) {
     const char   *init;
     int           n;
     if (!idx) idx = 1;
-    init = luU_relat(lu_newslice(s, es - s), (int)idx);
+    init = luU_relat(lu_newslice(s, es - s), idx);
     if (init == NULL) {
         if (idx > 0) return lua_pushnil(L), 1;
         init = s;
