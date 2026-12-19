@@ -705,6 +705,12 @@ assert(utf8.normalize_nfc("\199\155\204\155\204\131\204\155") == "\198\175\204\1
 -- Long runs of out-of-order marks outgrow the fixed-size vector
 assert(utf8.normalize_nfc("x" .. ("\204\129\204\150"):rep(40)) ==
    "x" .. ("\204\150"):rep(40) .. ("\204\129"):rep(40))
+-- Invalid UTF-8 after the first non-NFC character used to abort normalize_nfc
+-- on an assert (isnfc stops at that character, so it need not notice)
+for _, s in ipairs { "a\204\129\255", "a\204\129b\128", "a\204\129\237\160\128",
+                     "a\204\129\225\136", "x" .. ("\204\129\204\150"):rep(20) .. "\255" } do
+   assert_error(function() utf8.normalize_nfc(s) end, "not valid UTF%-8")
+end
 
 -- Regression tests: characters with NFC_QC=Maybe (Unicode 17.0).  They are
 -- already NFC on their own, so they must only be decomposed when the context
