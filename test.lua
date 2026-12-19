@@ -241,6 +241,12 @@ assert_error(function() E "%x{FFFFFFFF}" end, "escape value out of range")
 assert_error(function() E "%2147483648" end, "escape value out of range")
 assert_error(function() E "%4294967296" end, "escape value out of range")
 assert_error(function() E "%x100000041" end, "escape value out of range")
+-- a bad character in an escape is shown whole, or as its byte value
+assert_error(function() E "%{é}" end, "invalid escape 'é'")
+assert_error(function() E "%x{1中}" end, "invalid escape '中'")
+assert_error(function() E "%{1\0}" end, "invalid escape '<\\0>'")
+assert_error(function() E "%{1\255}" end, "invalid escape '<\\255>'")
+assert_error(function() E "%u\128" end, "invalid escape '<\\128>'")
 -- %x and %u need digits at the end of the input too, as documented
 for _, e in ipairs { "%x", "%X", "%u", "%U", "a%x" } do
    assert_error(function() E(e) end, "invalid escape: expected digit")
