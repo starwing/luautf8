@@ -607,10 +607,37 @@ static void luN_emit(lu_NFC *ctx) {
     }
 }
 
+/* Expand all marks that must become two codepoints, in one pass from the
+ * end, as luN_fixmust2 would one by one (which takes quadratic time). */
+static void luN_expandmust2(lu_NFC *ctx) {
+    size_t     i, j, n = 0;
+    nfc_table *mark_entry;
+    for (i = 0; i < ctx->vec_size; i++) {
+        mark_entry = luN_quickcheck(ctx->vector[i] >> 8);
+        if (mark_entry && mark_entry->reason == REASON_MUST_CONVERT_2) n++;
+    }
+    if (n == 0) return;
+    luV_grow(ctx, ctx->vec_size + n);
+    for (i = ctx->vec_size, j = i + n; i-- > 0;) {
+        mark_entry = luN_quickcheck(ctx->vector[i] >> 8);
+        if (mark_entry && mark_entry->reason == REASON_MUST_CONVERT_2) {
+            ctx->vector[--j] = (mark_entry->data2 << 8)
+                             | luN_findcanon(mark_entry->data2);
+            ctx->vector[--j] = (mark_entry->data1 << 8)
+                             | luN_findcanon(mark_entry->data1);
+        } else {
+            ctx->vector[--j] = ctx->vector[i];
+        }
+    }
+    ctx->vec_size += n;
+    ctx->fixedup = 1;
+}
+
 /* Process accumulated combining marks and emit the preceding sequence. */
 static int luN_process(lu_NFC *ctx) {
     size_t i = 0;
     luN_sort(ctx);
+    luN_expandmust2(ctx);
     while (i < ctx->vec_size)
         if (!luN_fixone(ctx, i)) ++i;
     luN_emit(ctx);
