@@ -226,12 +226,30 @@ assert_error(function() utf8.codepoint(utf8.char(0xD800), 1, 1) end, "invalid UT
 assert(utf8.codepoint(utf8.char(0xD800), 1, 1, true) == 0xD800)
 
 -- test escape
-assert_fail(function() E "%{1a1}" end, "invalid escape 'a'")
+assert_error(function() E "%{1a1}" end, "invalid escape 'a'")
 assert_error(function() E "%" end, "unfinished escape")
 assert_error(function() E "%xG" end, "invalid escape 'G'")
 assert_error(function() E "%uA" end, "invalid escape 'A'")
 assert_error(function() E "%{123" end, "unfinished escape")
 assert_error(function() E "%x{}" end, "invalid escape: expected digit")
+-- every documented form, including %X/%U, %{ddd} and %uddd
+assert(get_codes(E "%65%{65}%u65%u{65}%U65%U{65}%x41%x{41}%X41%X{41}")
+   == '65 65 65 65 65 65 65 65 65 65')
+-- "%" before any other character yields that character
+assert(E "%%%?%d%é" == "%?dé")
+-- without brackets a number ends at the first non-digit, which is kept
+assert(E "%x48i%123abc%u20AC" == "Hi{abc\20AC")
+assert(E "%{65}0" == "A0")
+-- README examples
+assert(E "%123%u123%{123}%u{123}%xABC%x{ABC}" == "{{{{" .. utf8.char(0xABC, 0xABC))
+assert(E "%%123%?%d%%u" == "%123?d%u")
+-- surrogates are accepted, giving invalid UTF-8
+assert(E "%xD800" == "\237\160\128")
+assert(E "" == "")
+assert_error(function() E "%{}" end, "invalid escape: expected digit")
+assert_error(function() E "%u{" end, "unfinished escape")
+assert_error(function() E "%x}" end, "invalid escape '}'")
+assert_error(function() E "\255" end, "invalid UTF%-8 code")
 -- escape values are limited to U+10FFFF; larger ones used to abort on an
 -- assert, produce invalid UTF-8 or wrap around modulo 2^32
 assert(get_codes(E "%x{10FFFF}%1114111%x{000000000041}") == '1114111 1114111 65')
