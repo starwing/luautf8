@@ -125,8 +125,11 @@ function utf8.upper(s) end
 
 -- ======================== Unicode-specific ========================
 
---- Escapes s to UTF-8 format (supports %ddd, %{ddd}, %uddd, %u{ddd},
---- %xhhh, %x{hhh}, and %? for any other character).
+--- Expands escapes in s into UTF-8 characters: %ddd, %{ddd}, %uddd, %u{ddd}
+--- (decimal), %xhhh, %x{hhh} (hexadecimal), the same with %U and %X, and %?
+--- for any other character, which yields that character. Code points above
+--- U+10FFFF raise an error. A number s is converted to a string first; it is
+--- not a code point.
 --- @param s string
 --- @return string
 function utf8.escape(s) end
