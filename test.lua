@@ -109,6 +109,27 @@ assert(utf8.remove("abcdef", -200, -100) == "abcdef")
 assert(utf8.remove("abcdef", 100, 200) == "abcdef")
 assert(utf8.remove("abcdef", 200, 100) == "abcdef")
 
+-- indices beyond the range of a C int must not wrap around to small ones
+-- (skipped on Lua 5.1, 5.2 and LuaJIT, which lack math.maxinteger)
+if math.maxinteger then
+   local big = math.tointeger(2 ^ 32 + 1)
+   local M, m = math.maxinteger, math.mininteger
+   assert(utf8.sub("abc", big) == "")
+   assert(utf8.sub("abc", 1, big) == "abc")
+   assert(utf8.sub("abc", -big - 1) == "abc")
+   assert(utf8.sub("中国", M) == "")
+   assert(utf8.sub("中国", m, M) == "中国")
+   assert(utf8.byte("abc", big) == nil)
+   assert(utf8.find("abc", "a", big) == nil)
+   assert(utf8.find("中国", "国", m) == 2)
+   assert(utf8.match("abc", ".", big) == nil)
+   assert(utf8.remove("abc", big + 1) == "abc")
+   assert(utf8.remove("中国", m) == "")
+   assert_error(function() utf8.insert("abc", big, "X") end, "invalid index")
+   assert_error(function() utf8.insert("abc", M, "X") end, "invalid index")
+   assert_error(function() utf8.insert("abc", m, "X") end, "invalid index")
+end
+
 do
    local s = E "a%255bc"
    assert(utf8.len(s, 4))
