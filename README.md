@@ -150,9 +150,11 @@ Converts UTF-8 character position `n` to byte offset `position`.
 
 - `utf8.charpos(s)` — returns the position of the first character.
 - `utf8.charpos(s, n)` — returns the byte position where the encoding of the `n`-th character of `s` starts (counting from position 1). A negative `n` counts from the end.
-- `utf8.charpos(s, i, n)` — returns the byte position of the `n`-th character after byte position `i`. A negative `n` gets characters before position `i`. Positions before the start or after the end of `s` are taken as 1 or `#s + 1`.
+- `utf8.charpos(s, i, n)` — returns the byte position of the `n`-th character after byte position `i`. A negative `n` gets characters before position `i`. Positions before the start or after the end of `s` are taken as 1 or `#s + 1`. With `n = 0`, returns the character that contains byte `i`.
 
-Also returns the code point at the resulting position.
+Note that `utf8.offset(s, n, i)` counts the character at `i` as the first, while `n` here counts the characters after it: for a positive `n`, `utf8.charpos(s, i, n)` is `utf8.offset(s, n + 1, i)`.
+
+Also returns the code point at the resulting position. If there is no such character, returns no values (where `utf8.offset` returns `nil`). That includes the position just after the end, which `utf8.offset` returns.
 
 Raises an error if the character at the resulting position is not valid UTF-8, or is followed by a stray continuation byte. The characters before it are not checked.
 
@@ -174,9 +176,9 @@ for pos, code in utf8.next, "utf8-string" do
 end
 ```
 
-If `s` and `i` are given, returns the byte position of the next UTF-8 character in the string after byte position `i`. If `i` and `n` are given, returns the byte position of the `n`-th UTF-8 character after byte position `i`. A negative `n` gets characters before position `i`. Position 0 is just before the first character, and positions after the end of `s` are taken as `#s + 1`.
+If `s` and `i` are given, returns the byte position of the next UTF-8 character in the string after byte position `i`. If `i` and `n` are given, returns the byte position of the `n`-th UTF-8 character after byte position `i`. A negative `n` gets characters before position `i`. Position 0 is just before the first character, and positions after the end of `s` are taken as `#s + 1`. `n` defaults to 1 when `i` is given, and to 0 otherwise, so `utf8.next(s)` returns the first character; with `n = 0`, it returns the character that contains byte `i`. In a generic `for`, `i` is the position returned by the previous step.
 
-Also returns the code point at the resulting position.
+Also returns the code point at the resulting position. If there is no such character, returns no values, which ends a generic `for`.
 
 Raises an error if the character at the resulting position is not valid UTF-8, or is followed by a stray continuation byte. The characters before it are not checked.
 
