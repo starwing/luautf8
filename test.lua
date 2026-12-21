@@ -174,6 +174,15 @@ assert(utf8.title("ǆ") == "ǅ" and utf8.upper("ǆ") == "Ǆ")
 assert(utf8.fold("STRASSE") == "strasse" and utf8.fold("Straße") == "straße")
 assert(utf8.upper("ß") == "ß" and utf8.upper(0x61) == 0x41)
 assert(utf8.ncasecmp("ß", "ss") == 1)
+-- non-ASCII case mappings, for strings and code points
+assert(utf8.upper("éσдж") == "ÉΣДЖ" and utf8.lower("ÉΣДЖ") == "éσдж")
+assert(utf8.upper(0xE9) == 0xC9 and utf8.lower(0x3A3) == 0x3C3)
+assert(utf8.fold("ΣΑς") == "σασ" and utf8.ncasecmp("ΣΑΣ", "σας") == 0)
+-- fold and lower differ: MICRO SIGN folds to GREEK SMALL LETTER MU
+assert(utf8.fold(0xB5) == 0x3BC and utf8.lower(0xB5) == 0xB5)
+assert(utf8.ncasecmp("µ", "μ") == 0)
+assert(utf8.ncasecmp("", "") == 0 and utf8.ncasecmp("", "a") == -1)
+assert(utf8.ncasecmp("a\0", "a") == 1 and utf8.ncasecmp("a", "a\0") == -1)
 -- encoded surrogates and code points above U+10FFFF are invalid, as for fold
 assert_error(function() utf8.ncasecmp("a\237\160\128", "a\237\160\128") end, "invalid UTF%-8 code")
 assert_error(function() utf8.ncasecmp("\244\144\128\128", "a") end, "invalid UTF%-8 code")
