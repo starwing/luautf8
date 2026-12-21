@@ -584,6 +584,17 @@ do
    assert_fail(function() utf8.widthlimit("abc", 0, 5, 2, 1) end, "bad argument")
 end
 
+-- widths, ambiwidth and default are not narrowed to 32 bits
+if (math.maxinteger or (2 ^ 53)) > 2 ^ 32 then
+   local shy = "\194\173" -- U+00AD gets the default width
+   assert(utf8.widthindex("abc", 2 ^ 32 + 1) == 3)
+   assert(select('#', utf8.widthindex("abc", 2 ^ 32 + 1)) == 1)
+   assert(utf8.width(shy, 1, -1, 1, 2 ^ 32 + 1) == 2 ^ 32 + 1)
+   assert(utf8.width(shy:rep(4), 1, -1, 1, 2 ^ 30) == 2 ^ 32)
+   assert(utf8.width(0xAD, 1, 2 ^ 32 + 1) == 2 ^ 32 + 1)
+   assert(utf8.widthlimit(shy:rep(4), 2 ^ 31, 1, -1, 1, 2 ^ 32 + 1) == 0)
+end
+
 -- test patterns
 assert_fail(function() utf8.gsub("a", ".", function() return {} end) end,
    "invalid replacement value %(a table%)")
