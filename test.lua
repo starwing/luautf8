@@ -78,7 +78,10 @@ end
 -- test char
 assert(s == utf8.char(unpack(t)))
 assert_error(function() utf8.char(-1) end, "bad argument #1 to 'char' %(value out of range%)");
-for _, big in ipairs { 2^32, 2^32 + 65, -2^32, math.maxinteger or 2^53 } do
+-- like Lua's utf8.char, it accepts values up to 0x7FFFFFFF (six bytes)
+assert(utf8.char(0x110000) == "\244\144\128\128")
+assert(utf8.char(0x7FFFFFFF) == "\253\191\191\191\191\191")
+for _, big in ipairs { 0x80000000, 2^32, 2^32 + 65, -2^32, math.maxinteger or 2^53 } do
    assert_error(function() utf8.char(65, big) end, "bad argument #2 to 'char' %(value out of range%)")
 end
 assert(utf8.char(0x10FFFF) == "\244\143\191\191")
