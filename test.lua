@@ -335,6 +335,16 @@ for _, e in ipairs { "%x", "%X", "%u", "%U", "a%x" } do
 end
 
 
+-- the second result of offset() is the last byte of the character, found
+-- as in Lua 5.5: it never goes past the string, and only takes continuation
+-- bytes
+assert(select(2, utf8.offset("\255", 1)) == 1)
+assert(select(2, utf8.offset("\195", 1)) == 1)
+assert(select(2, utf8.offset("\228\189", 1)) == 2)
+assert(select(2, utf8.offset("a\195(", 0, 2)) == 2)
+assert(select(2, utf8.offset("\228\184\173b", 1)) == 3)
+assert_error(function() utf8.offset("\128abc", 0) end, "initial position is a continuation byte")
+
 -- test codes
 local result = {
    [1] = 20985,

@@ -83,7 +83,8 @@ Some routines are for compatibility with Lua's basic UTF-8 support library:
 - `utf8.codepoint`
 - `utf8.codes`
 
-See the Lua manual[3] for usage.
+See the Lua manual[3] for usage. As in Lua 5.5, `utf8.offset` also returns
+the byte position where the character ends.
 
 `utf8.codepoint` and `utf8.codes` also accept Lua's optional `lax` boolean
 argument: when true, encoded surrogates and code points above U+10FFFF are
