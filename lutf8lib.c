@@ -1002,6 +1002,10 @@ static int Lutf8_byte(lua_State *L) {
     lua_Integer posi = luaL_optinteger(L, 2, 1);
     lua_Integer posj = luaL_optinteger(L, 3, posi);
     if (luU_range(lu_newslice(s, e - s), &posi, &posj)) {
+        size_t count = luU_length(lu_newslice(s + posi, posj - posi));
+        if (count >= INT_MAX) /* (size_t -> int) overflow? */
+            return luaL_error(L, "string slice too long");
+        luaL_checkstack(L, (int)count, "string slice too long");
         for (e = s + posj, s = s + posi; s < e; ++n) {
             utfint ch = 0;
             s = luU_decodechecked(L, s, &ch);
