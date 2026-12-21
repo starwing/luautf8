@@ -21,9 +21,10 @@ utf8.charpattern = "[\0-\x7F\xC2-\xF4][\x80-\xBF]*"
 --- @return integer?
 function utf8.offset(s, n, i) end
 
---- Returns the code points of the substring starting at position i and ending
---- at j (both inclusive, default 1 and #s). When lax is true, invalid code
---- points such as surrogates are returned instead of raising an error.
+--- Returns the code points of the substring starting at byte position i and
+--- ending at byte position j (both inclusive, default 1 and i). When lax is
+--- true, invalid code points such as surrogates are returned instead of
+--- raising an error; malformed byte sequences always raise.
 --- @param s string
 --- @param i? integer
 --- @param j? integer
@@ -32,7 +33,8 @@ function utf8.offset(s, n, i) end
 function utf8.codepoint(s, i, j, lax) end
 
 --- Returns an iterator over the UTF-8 characters of s. When lax is true,
---- invalid sequences are skipped instead of raising an error.
+--- invalid code points such as surrogates are returned instead of raising an
+--- error; malformed byte sequences always raise.
 --- @param s string
 --- @param lax? boolean
 --- @return fun(): integer, integer
@@ -40,14 +42,19 @@ function utf8.codes(s, lax) end
 
 -- ==================== string module compatibility ====================
 
---- Returns the internal numeric codes of the characters of s.
+--- Returns the code points of the characters of s from character position i
+--- to j (default 1 and i). Raises an error on invalid UTF-8. When lax is
+--- true, invalid code points such as surrogates are returned instead of
+--- raising an error; malformed byte sequences always raise.
 --- @param s string
 --- @param i? integer
 --- @param j? integer
+--- @param lax? boolean
 --- @return integer ...
-function utf8.byte(s, i, j) end
+function utf8.byte(s, i, j, lax) end
 
---- Returns a string with each argument converted to a UTF-8 byte sequence.
+--- Returns a string with each argument, a code point from 0 to 0x7FFFFFFF
+--- as in Lua, converted to a UTF-8 byte sequence.
 --- @param ... integer
 --- @return string
 function utf8.char(...) end

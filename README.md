@@ -86,8 +86,16 @@ Some routines are for compatibility with Lua's basic UTF-8 support library:
 See the Lua manual[3] for usage.
 
 `utf8.codepoint` and `utf8.codes` also accept Lua's optional `lax` boolean
-argument: when true, invalid code points/sequences are returned or skipped
-instead of raising an error.
+argument: when true, encoded surrogates and code points above U+10FFFF are
+returned instead of raising an error. As in Lua, malformed byte sequences
+raise an error even when `lax` is true.
+
+`utf8.byte` and `utf8.char` work on code points rather than bytes: `i` and
+`j` of `utf8.byte` are character positions, it returns the code points of
+those characters, and it raises an error on invalid UTF-8. Like
+`utf8.codepoint`, `utf8.byte` accepts an optional trailing `lax` boolean
+(`utf8.byte(s, i, j, lax)`). `utf8.char` accepts code points from 0 to
+0x7FFFFFFF, as in Lua.
 
 Some routines are new, providing Unicode-specific functions:
 
