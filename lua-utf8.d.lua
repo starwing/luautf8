@@ -200,8 +200,8 @@ function utf8.insert(s, ...) end
 function utf8.remove(s, i, j) end
 
 --- Calculates the display width of s (or of a substring) in columns, or of a
---- single code point when given a number. ambiwidth and default_width must
---- not be negative.
+--- single code point (0 to 0x10FFFF) when given a number. ambiwidth and
+--- default_width must not be negative.
 --- @overload fun(s: string, i?: integer, j?: integer, ambiwidth?: 1|2, default_width?: integer): integer
 --- @overload fun(cp: integer, ambiwidth?: 1|2, default_width?: integer): integer
 --- @param s string|integer
