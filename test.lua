@@ -40,6 +40,17 @@ assert(utf8.offset("中国", -1, -3) == 1)
 assert(utf8.offset("中国", -1, 1) == nil)
 -- charpos clamps a too-far negative offset to 1
 assert(select(1, utf8.charpos("abc", -100, 1)) == 2)
+-- positions after the end are taken as #s + 1, and with n = 0, next() finds
+-- no character at position 0
+for _, f in ipairs { utf8.charpos, utf8.next } do
+   for _, i in ipairs { 5, 100, math.maxinteger or (2 ^ 53) } do
+      assert(select('#', f("abc", i, 0)) == 0 and select('#', f("abc", i, 1)) == 0)
+      assert(f("abc", i, -1) == 3 and f("abc", i, -3) == 1)
+   end
+end
+assert(select('#', utf8.next("abc", 0, 0)) == 0)
+assert(select('#', utf8.next("abc", -100, 0)) == 0)
+assert(utf8.next("abc", 0) == 1)
 -- insert rejects an out-of-range numeric index
 assert_error(function() utf8.insert("abc", 99, "X") end, "invalid index")
 

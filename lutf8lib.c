@@ -1085,7 +1085,9 @@ static int Lutf8_remove(lua_State *L) {
 
 static const char *luB_at(lu_Slice v, lua_Integer o, lua_Integer i) {
     const char *p;
+    if (o > v.e - v.s + 1) o = v.e - v.s + 1; /* past the end */
     if (i != 0) return luU_offset(v, o, i);
+    if (o < 1) return NULL; /* no character contains position 0 */
     if (p = v.s + o - 1, lu_iscontp(p)) return luU_prev(v.s, p);
     return p;
 }

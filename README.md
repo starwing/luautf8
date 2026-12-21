@@ -150,7 +150,7 @@ Converts UTF-8 character position `n` to byte offset `position`.
 
 - `utf8.charpos(s)` — returns the position of the first character.
 - `utf8.charpos(s, n)` — returns the byte position where the encoding of the `n`-th character of `s` starts (counting from position 1). A negative `n` counts from the end.
-- `utf8.charpos(s, i, n)` — returns the byte position of the `n`-th character after byte position `i`. A negative `n` gets characters before position `i`.
+- `utf8.charpos(s, i, n)` — returns the byte position of the `n`-th character after byte position `i`. A negative `n` gets characters before position `i`. Positions before the start or after the end of `s` are taken as 1 or `#s + 1`.
 
 Also returns the code point at the resulting position.
 
@@ -174,7 +174,7 @@ for pos, code in utf8.next, "utf8-string" do
 end
 ```
 
-If `s` and `i` are given, returns the byte position of the next UTF-8 character in the string after byte position `i`. If `i` and `n` are given, returns the byte position of the `n`-th UTF-8 character after byte position `i`. A negative `n` gets characters before position `i`.
+If `s` and `i` are given, returns the byte position of the next UTF-8 character in the string after byte position `i`. If `i` and `n` are given, returns the byte position of the `n`-th UTF-8 character after byte position `i`. A negative `n` gets characters before position `i`. Position 0 is just before the first character, and positions after the end of `s` are taken as `#s + 1`.
 
 Also returns the code point at the resulting position.
 
