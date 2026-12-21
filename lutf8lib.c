@@ -175,6 +175,7 @@ static const char *luU_invalidoffset(lu_Slice sl) {
 /* Unicode character categories */
 
 #define lu_tabsize(t) (sizeof(t) / sizeof((t)[0]))
+#define luT_in(t, ch) luT_find(t, lu_tabsize(t), ch)
 
 #define lu_categories(X) \
     X('a', alpha)        \
@@ -792,10 +793,8 @@ static int luG_indictype(utfint ch) {
     return 0;
 }
 
-#define X(cls, name)                                                 \
-    static int luT_is##name(utfint ch) {                             \
-        return luT_find(name##_table, lu_tabsize(name##_table), ch); \
-    }
+#define X(cls, name) \
+    static int luT_is##name(utfint ch) { return luT_in(name##_table, ch); }
 lu_categories(X)
 #undef X
 
@@ -808,6 +807,9 @@ lu_converters(X)
 #undef X
 
 static int luT_isgraph(utfint ch) {
+    if (luT_in(space_table, ch)) return 0;
+    if (luT_in(graph_table, ch)) return 1;
+    if (luT_in(compose_table, ch)) return 1;
     if (luT_find(space_table, lu_tabsize(space_table), ch)) return 0;
     if (luT_find(graph_table, lu_tabsize(graph_table), ch)) return 1;
     if (luT_find(compose_table, lu_tabsize(compose_table), ch)) return 1;
@@ -815,6 +817,8 @@ static int luT_isgraph(utfint ch) {
 }
 
 static int luT_isalnum(utfint ch) {
+    if (luT_in(alpha_table, ch)) return 1;
+    if (luT_in(alnum_extend_table, ch)) return 1;
     if (luT_find(alpha_table, lu_tabsize(alpha_table), ch)) return 1;
     if (luT_find(alnum_extend_table, lu_tabsize(alnum_extend_table), ch))
         return 1;
@@ -822,6 +826,10 @@ static int luT_isalnum(utfint ch) {
 }
 
 static int luW_width(utfint ch, int ambiwidth, int default_width) {
+    if (luT_in(unprintable_table, ch)) return default_width;
+    if (luT_in(compose_table, ch)) return default_width;
+    if (luT_in(doublewidth_table, ch)) return 2;
+    if (luT_in(ambiwidth_table, ch)) return ambiwidth;
     if (luT_find(unprintable_table, lu_tabsize(unprintable_table), ch))
         return default_width;
     if (luT_find(compose_table, lu_tabsize(compose_table), ch))
@@ -2195,14 +2203,12 @@ static int luG_ctrl(lu_GraphemeCtx *ctx) {
     }
     if (ctx->ch == '\n' || ctx->next_ch == '\r' || ctx->next_ch == '\n')
         return GS_BREAK;
-    if (luT_find(gb_control_table, lu_tabsize(gb_control_table), ctx->ch)
-        && !luT_find(prepend_table, lu_tabsize(prepend_table), ctx->ch)
-        && ctx->ch != 0x200D
-        && !luT_find(compose_table, lu_tabsize(compose_table), ctx->ch))
+    if (luT_in(gb_control_table, ctx->ch) && !luT_in(prepend_table, ctx->ch)
+        && ctx->ch != 0x200D && !luT_in(compose_table, ctx->ch))
         return GS_BREAK;
-    if (luT_find(gb_control_table, lu_tabsize(gb_control_table), ctx->next_ch)
-        && !luT_find(prepend_table, lu_tabsize(prepend_table), ctx->next_ch)
-        && !luT_find(compose_table, lu_tabsize(compose_table), ctx->next_ch))
+    if (luT_in(gb_control_table, ctx->next_ch)
+        && !luT_in(prepend_table, ctx->next_ch)
+        && !luT_in(compose_table, ctx->next_ch))
         return GS_BREAK;
     return GS_NO;
 }
@@ -2211,17 +2217,10 @@ static int luG_zwj(lu_GraphemeCtx *ctx) {
     utfint      nextnext_ch;
     const char *probe_ep;
     if (ctx->next_ch != 0x200D) return GS_NO;
-    if (ctx->next_p < ctx->e
-        && luT_find(
-                pictographic_table, lu_tabsize(pictographic_table), ctx->ch)) {
+    if (ctx->next_p < ctx->e && luT_in(pictographic_table, ctx->ch)) {
         probe_ep = luU_decodechecked(ctx->L, ctx->next_p, &nextnext_ch);
-        if (luT_find(
-                    pictographic_table, lu_tabsize(pictographic_table),
-                    nextnext_ch)) {
-            ctx->p = probe_ep;
-            ctx->ch = nextnext_ch;
-            return GS_CONTINUE;
-        }
+        if (luT_in(pictographic_table, nextnext_ch))
+            return (ctx->p = probe_ep, ctx->ch = nextnext_ch), GS_CONTINUE;
     }
     return GS_BIND;
 }
@@ -2259,21 +2258,15 @@ static void luG_extendscan(lu_GraphemeCtx *ctx) {
         if (probed_ch == 0x200D) {
             if (probe < ctx->e) {
                 probe = luU_decodechecked(ctx->L, probe, &probed_ch);
-                if (luT_find(
-                            pictographic_table, lu_tabsize(pictographic_table),
-                            probed_ch)) {
-                    ctx->next_p = probe;
-                    ctx->next_ch = probed_ch;
-                }
+                if (luT_in(pictographic_table, probed_ch))
+                    ctx->next_p = probe, ctx->next_ch = probed_ch;
             }
             break;
-        } else if (
-                luT_find(compose_table, lu_tabsize(compose_table), probed_ch)
-                || (probed_ch >= 0x1F3FB && probed_ch <= 0x1F3FF)) {
-            ctx->next_p = probe;
-            ctx->next_ch = probed_ch;
         } else {
-            break;
+            if (!luT_in(compose_table, probed_ch)
+                && (probed_ch < 0x1F3FB || probed_ch > 0x1F3FF))
+                break;
+            ctx->next_p = probe, ctx->next_ch = probed_ch;
         }
     }
 }
@@ -2293,27 +2286,17 @@ static int luG_hangul(lu_GraphemeCtx *ctx) {
 }
 
 static int luG_extend(lu_GraphemeCtx *ctx) {
-    if (luT_find(compose_table, lu_tabsize(compose_table), ctx->next_ch)
+    if (luT_in(compose_table, ctx->next_ch)
         || (ctx->next_ch >= 0x1F3FB && ctx->next_ch <= 0x1F3FF)) {
-        if (ctx->next_p < ctx->e
-            && luT_find(
-                    pictographic_table, lu_tabsize(pictographic_table),
-                    ctx->ch))
+        if (ctx->next_p < ctx->e && luT_in(pictographic_table, ctx->ch))
             luG_extendscan(ctx);
         return GS_BIND;
     }
-    if (luT_find(
-                spacing_mark_table, lu_tabsize(spacing_mark_table),
-                ctx->next_ch))
-        return GS_BIND;
-    if (luT_find(prepend_table, lu_tabsize(prepend_table), ctx->ch))
-        return GS_BIND;
+    if (luT_in(spacing_mark_table, ctx->next_ch)) return GS_BIND;
+    if (luT_in(prepend_table, ctx->ch)) return GS_BIND;
     if (ctx->ch >= 0x1F1E6 && ctx->ch <= 0x1F1FF && ctx->next_ch >= 0x1F1E6
-        && ctx->next_ch <= 0x1F1FF) {
-        ctx->p = ctx->next_p;
-        ctx->ch = 0xFFFE;
-        return GS_CONTINUE;
-    }
+        && ctx->next_ch <= 0x1F1FF)
+        return (ctx->p = ctx->next_p, ctx->ch = 0xFFFE), GS_CONTINUE;
     return luG_hangul(ctx);
 }
 
