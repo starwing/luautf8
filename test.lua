@@ -344,6 +344,7 @@ assert(select(2, utf8.offset("\228\189", 1)) == 2)
 assert(select(2, utf8.offset("a\195(", 0, 2)) == 2)
 assert(select(2, utf8.offset("\228\184\173b", 1)) == 3)
 assert_error(function() utf8.offset("\128abc", 0) end, "initial position is a continuation byte")
+assert_error(function() utf8.offset("abc", 1, 5) end, "bad argument #3 to '.-offset' %(position out of bounds%)")
 
 -- test codes
 local result = {
