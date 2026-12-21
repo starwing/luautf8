@@ -359,6 +359,10 @@ do
    end
    assert(f(str, 0) == 1 and f(str, 3) == 4)
 end
+-- a string starting with a continuation byte is rejected when codes() is
+-- called, as in Lua
+assert_error(function() utf8.codes("\128a") end, "bad argument #1 to '.-codes' %(invalid UTF%-8 code%)")
+assert_error(function() utf8.codes("\191", true) end, "invalid UTF%-8 code")
 -- stray continuation bytes after a character are invalid, also with lax
 for _, bad in ipairs { "a\128b", "a\195\169\169b", "\228\184\173\128\128x", "ab\191" } do
    for _, lax in ipairs { false, true } do
