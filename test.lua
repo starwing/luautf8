@@ -551,6 +551,16 @@ do
    local subj, n = "school=школа", 0
    for c in string.gmatch(subj, utf8.charpattern) do n = n + 1 end
    assert(n == utf8.len(subj))
+   -- as in Lua 5.4 and later, lead bytes go up to 0xFD (six-byte sequences)
+   local function split(s)
+      local t = {}
+      for c in string.gmatch(s, utf8.charpattern) do t[#t + 1] = #c end
+      return table.concat(t, " ")
+   end
+   assert(split("a\245\128\128\128b") == "1 4 1")
+   assert(split("\253\191\191\191\191\191\0") == "6 1")
+   assert(split("\128\193\254\255") == "")
+   if _VERSION >= "Lua 5.4" then assert(utf8.charpattern == _G.utf8.charpattern) end
 end
 
 
