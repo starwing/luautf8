@@ -58,6 +58,8 @@ static const char *luU_decode(const char *s, utfint *val, int strict) {
     utfint              res = 0;
     if (c < 0x80)
         res = c;
+    else if (c >= 0xFE)
+        return NULL; /* would need six or more continuation bytes */
     else {
         int count = 0;
         for (; c & 0x40; c <<= 1) {
@@ -66,7 +68,7 @@ static const char *luU_decode(const char *s, utfint *val, int strict) {
             res = (res << 6) | (cc & 0x3F);
         }
         res |= ((utfint)(c & 0x7F) << (count * 5));
-        if (count > 5 || res > LU_UTF8_MAX || res < limits[count])
+        if (res > LU_UTF8_MAX || res < limits[count])
             return NULL; /* invalid byte sequence */
         s += count;
     }
