@@ -67,6 +67,19 @@ assert_table_equal({ utf8.byte(s, -200, -100) }, {})
 assert_table_equal({ utf8.byte(s, 100) }, {})
 assert_table_equal({ utf8.byte(s, 100, 200) }, {})
 assert_table_equal({ utf8.byte(s, 200, 100) }, {})
+-- utf8.byte rejects invalid UTF-8, including encoded surrogates and code
+-- points above U+10FFFF, as utf8.codepoint does; with lax it returns those
+-- code points, but still rejects malformed sequences
+for _, bad in ipairs { "\255", "a\192\128" } do
+   assert_error(function() utf8.byte(bad, 1, -1) end, "invalid UTF%-8 code")
+   assert_error(function() utf8.byte(bad, 1, -1, true) end, "invalid UTF%-8 code")
+end
+for bad, cp in pairs { ["\237\160\128"] = 0xD800, ["\244\144\128\128"] = 0x110000,
+                       ["\248\136\136\136\136"] = 0x208208 } do
+   assert_error(function() utf8.byte(bad, 1, -1) end, "invalid UTF%-8 code")
+   assert(utf8.byte(bad, 1, -1, true) == cp)
+end
+assert(utf8.byte("a\237\160\128b", 2, 2, true) == 0xD800)
 do -- utf8.byte reserves stack space for every code point it returns (7500
    -- values in 15000 bytes, within the 8000-slot limit of Lua 5.1 and LuaJIT)
    local long = ("a\228\184\173"):rep(2500) .. ("\228\184\173"):rep(2500)
