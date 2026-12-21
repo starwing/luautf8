@@ -1001,6 +1001,7 @@ static int Lutf8_byte(lua_State *L) {
     const char *s = sl.s, *e = sl.e;
     lua_Integer posi = luaL_optinteger(L, 2, 1);
     lua_Integer posj = luaL_optinteger(L, 3, posi);
+    int         lax = lua_toboolean(L, 4);
     if (luU_range(lu_newslice(s, e - s), &posi, &posj)) {
         size_t count = luU_length(lu_newslice(s + posi, posj - posi));
         if (count >= INT_MAX) /* (size_t -> int) overflow? */
@@ -1009,6 +1010,8 @@ static int Lutf8_byte(lua_State *L) {
         for (e = s + posj, s = s + posi; s < e; ++n) {
             utfint ch = 0;
             s = luU_decodechecked(L, s, &ch);
+            if (!lax && luU_invalidcp(ch))
+                return luaL_error(L, "invalid UTF-8 code");
             lua_pushinteger(L, ch);
         }
     }
