@@ -284,28 +284,33 @@ local pos, remain = utf8.widthlimit("你好world", 3, 1, 11)
 
 ### `utf8.fold(s) --> result`
 
-Converts UTF-8 string `s` to title-case (for `utf8.title`), or folded case (for `utf8.fold`, used for case-insensitive comparison). If `s` is a number, it is treated as a code point and a converted code point (number) is returned.
+Converts each code point of UTF-8 string `s` to its title case (for `utf8.title`), or its folded case (for `utf8.fold`, used for case-insensitive comparison). If `s` is a number, it is treated as a code point (an integer from 0 to 0x10FFFF) and a converted code point (number) is returned.
 
-Returns the converted string (or code point).
+Returns the converted string (or code point). Invalid UTF-8 in `s`, including encoded surrogates and code points above U+10FFFF, raises an error.
 
 `utf8.lower` and `utf8.upper` have the same extension.
+
+All four functions use Unicode's simple case mappings, which map each code point to exactly one code point, with no word or context rules. So `utf8.title` does not capitalize words (it differs from `utf8.upper` only for a few characters, such as the digraph `ǆ`), `utf8.upper("ß")` stays `"ß"`, and `utf8.fold` does not turn `ß` into `ss`.
 
 **Example:**
 
 ```lua
-utf8.title("hello world")  -- "Hello World"
-utf8.fold("Straße")        -- "strasse" (for comparison)
+utf8.title("hello world")  -- "HELLO WORLD" (per code point, not per word)
+utf8.title("ǆ")            -- "ǅ" (utf8.upper gives "Ǆ")
+utf8.fold("STRASSE")       -- "strasse" (for comparison)
+utf8.fold("Straße")        -- "straße"
 utf8.upper(0x61)           -- 0x41 (code point 'a' -> 'A')
 ```
 
 ### `utf8.ncasecmp(a, b) --> result`
 
-Compares strings `a` and `b` without case. Returns -1 if `a < b`, 0 if `a == b`, and 1 if `a > b`.
+Compares strings `a` and `b` without case: both are case folded as by `utf8.fold`, and compared code point by code point. Returns -1 if `a` sorts first, 0 if they are equal after case folding, and 1 if `b` sorts first. Like `utf8.fold`, it uses simple case folding only, so `"ß"` and `"ss"` are not equal. Numbers are converted to strings, not treated as code points. Invalid UTF-8 raises an error when the comparison reaches it; whatever follows the first difference is not checked.
 
 **Example:**
 ```lua
 utf8.ncasecmp("Hello", "hello")  -- 0
 utf8.ncasecmp("abc", "DEF")      -- -1
+utf8.ncasecmp("ß", "ss")         -- 1
 ```
 
 ### `utf8.isvalid(s) --> boolean`

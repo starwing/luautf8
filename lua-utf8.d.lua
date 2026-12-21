@@ -88,7 +88,8 @@ function utf8.gsub(s, pattern, repl, n) end
 --- @return string? err
 function utf8.len(s, i, j, lax) end
 
---- Converts s to lowercase. With an integer argument, converts a code point.
+--- Converts s to lowercase, code point by code point (simple case mapping).
+--- With an integer argument (0 to 0x10FFFF), converts a code point.
 --- @overload fun(s: string): string
 --- @overload fun(cp: integer): integer
 --- @param s string|integer
@@ -118,7 +119,8 @@ function utf8.reverse(s, lax) end
 --- @return string
 function utf8.sub(s, i, j) end
 
---- Converts s to uppercase. With an integer argument, converts a code point.
+--- Converts s to uppercase, code point by code point (simple case mapping).
+--- With an integer argument (0 to 0x10FFFF), converts a code point.
 --- @overload fun(s: string): string
 --- @overload fun(cp: integer): integer
 --- @param s string|integer
@@ -203,22 +205,27 @@ function utf8.widthindex(s, width, i, j, ambiwidth, default_width) end
 --- @return integer remain
 function utf8.widthlimit(s, limit, i, j, ambiwidth, default_width) end
 
---- Converts s to title-case. With an integer argument, converts a code point.
+--- Converts each code point of s to title case (simple case mapping; words
+--- are not capitalized). With an integer argument (0 to 0x10FFFF), converts a
+--- code point.
 --- @overload fun(s: string): string
 --- @overload fun(cp: integer): integer
 --- @param s string|integer
 --- @return string|integer
 function utf8.title(s) end
 
---- Converts s to folded case (for case-insensitive comparison).
---- With an integer argument, converts a code point.
+--- Converts s to folded case (for case-insensitive comparison), code point
+--- by code point (simple case folding, so "ß" stays "ß"). With an integer
+--- argument (0 to 0x10FFFF), converts a code point.
 --- @overload fun(s: string): string
 --- @overload fun(cp: integer): integer
 --- @param s string|integer
 --- @return string|integer
 function utf8.fold(s) end
 
---- Compares a and b without case: -1 if a < b, 0 if equal, 1 if a > b.
+--- Compares a and b after simple case folding, code point by code point:
+--- -1 if a sorts first, 0 if equal after folding, 1 if b sorts first.
+--- Numbers are converted to strings.
 --- @param a string
 --- @param b string
 --- @return -1|0|1
