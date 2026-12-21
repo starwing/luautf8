@@ -584,6 +584,27 @@ do
    assert_fail(function() utf8.widthlimit("abc", 0, 5, 2, 1) end, "bad argument")
 end
 
+-- zero-width characters stay with the character before them
+do
+   local function cut(s, limit)
+      local pos, remain = utf8.widthlimit(s, limit)
+      return limit >= 0 and s:sub(1, pos) or s:sub(pos), remain
+   end
+   local function check(s, limit, kept, remain)
+      local k, r = cut(E(s), limit)
+      assert(k == E(kept) and r == remain)
+   end
+   check("cafe%x{301} ok", 4, "cafe%x{301}", 0)
+   check("cafe%x{301}%x{302}x", 4, "cafe%x{301}%x{302}", 0)
+   check("ab%x{301}", 2, "ab%x{301}", 0)
+   check("%x{301}abc", 0, "%x{301}", 0)
+   check("a%x{4E2D}%x{301}", 2, "a", 1)
+   check("a%x{4E2D}%x{301}", -1, "", -1)
+   check("x%x{FF21}%x{301}%x{302}", -1, "", -1)
+   check("x%x{301}y%x{301}", -1, "y%x{301}", 0)
+   check("a%x{4E2D}%x{301}", -2, "%x{4E2D}%x{301}", 0)
+end
+
 -- the most negative limit keeps the whole string
 if math.mininteger then
    local pos, remain = utf8.widthlimit("你好", math.mininteger)
