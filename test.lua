@@ -67,6 +67,12 @@ assert_table_equal({ utf8.byte(s, -200, -100) }, {})
 assert_table_equal({ utf8.byte(s, 100) }, {})
 assert_table_equal({ utf8.byte(s, 100, 200) }, {})
 assert_table_equal({ utf8.byte(s, 200, 100) }, {})
+do -- utf8.byte reserves stack space for every code point it returns (7500
+   -- values in 15000 bytes, within the 8000-slot limit of Lua 5.1 and LuaJIT)
+   local long = ("a\228\184\173"):rep(2500) .. ("\228\184\173"):rep(2500)
+   local t = { utf8.byte(long, 1, -1) }
+   assert(#t == 7500 and t[1] == 0x61 and t[7500] == 0x4E2D)
+end
 
 
 -- test char
