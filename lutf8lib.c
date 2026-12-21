@@ -1049,8 +1049,9 @@ static int Lutf8_char(lua_State *L) {
     luaL_Buffer b;
     luaL_buffinit(L, &b);
     for (i = 1; i <= n; ++i) {
-        utfint code = (utfint)luaL_checkinteger(L, i);
-        luaL_argcheck(L, code <= LU_MAXCP, i, "value out of range");
+        lua_Integer code = luaL_checkinteger(L, i);
+        luaL_argcheck(
+                L, 0 <= code && code <= LU_MAXCP, i, "value out of range");
         luL_addutf8char(&b, (utfint)code);
     }
     luaL_pushresult(&b);
