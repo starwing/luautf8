@@ -351,6 +351,14 @@ end
 for p, c in utf8.codes(s, true) do
    assert(result[p] == c)
 end
+-- like Lua's, the iterator stops on a state outside the string
+do
+   local f, str = utf8.codes("abcdef")
+   for _, n in ipairs { -1, 6, 7, 2^31, 2^32, 2^32 + 3 } do
+      assert(f(str, n) == nil)
+   end
+   assert(f(str, 0) == 1 and f(str, 3) == 4)
+end
 assert_fail(function()
    for p, c in utf8.codes(E "%xD800") do
       assert(result[p] == c)
