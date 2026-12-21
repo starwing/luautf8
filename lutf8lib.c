@@ -1093,9 +1093,12 @@ static const char *luB_at(lu_Slice v, lua_Integer o, lua_Integer i) {
 }
 
 static int lu_pushoffset(lua_State *L, lu_Slice v, const char *p) {
-    utfint ch = 0;
+    utfint      ch = 0;
+    const char *next;
     if (p == NULL || p == v.e) return 0;
-    luU_decode(p, &ch, 0);
+    next = luU_decode(p, &ch, 1);
+    if (next == NULL || lu_iscontp(next))
+        return luaL_error(L, "invalid UTF-8 code");
     return lua_pushinteger(L, p - v.s + 1), lua_pushinteger(L, ch), 2;
 }
 
