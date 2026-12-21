@@ -8,7 +8,7 @@ local utf8 = {}
 -- ================================ Constants ================================
 
 --- Pattern matching the exact location of a UTF-8 byte sequence in a string.
-utf8.charpattern = "[\0-\x7F\xC2-\xF4][\x80-\xBF]*"
+utf8.charpattern = "[\0-\x7F\xC2-\xFD][\x80-\xBF]*"
 
 -- ==================== Lua 5.3 utf8 compatibility ====================
 

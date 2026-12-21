@@ -2461,9 +2461,9 @@ static int Lutf8_grapheme_indices(lua_State *L) {
 /* lua module import interface */
 
 #if LUA_VERSION_NUM >= 502
-static const char LU_UTF8PATT[] = "[\0-\x7F\xC2-\xF4][\x80-\xBF]*";
+static const char LU_UTF8PATT[] = "[\0-\x7F\xC2-\xFD][\x80-\xBF]*";
 #else
-static const char LU_UTF8PATT[] = "[%z\1-\x7F\xC2-\xF4][\x80-\xBF]*";
+static const char LU_UTF8PATT[] = "[%z\1-\x7F\xC2-\xFD][\x80-\xBF]*";
 #endif
 
 LUALIB_API int luaopen_utf8(lua_State *L) {
