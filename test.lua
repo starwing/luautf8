@@ -561,6 +561,8 @@ do
    assert(split("\253\191\191\191\191\191\0") == "6 1")
    assert(split("\128\193\254\255") == "")
    if _VERSION >= "Lua 5.4" then assert(utf8.charpattern == _G.utf8.charpattern) end
+   -- this module's pattern functions read patterns as UTF-8, so they reject it
+   assert_error(function() utf8.find("abc", utf8.charpattern) end, "invalid UTF%-8 code")
 end
 
 

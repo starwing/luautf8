@@ -98,6 +98,12 @@ those characters, and it raises an error on invalid UTF-8. Like
 (`utf8.byte(s, i, j, lax)`). `utf8.char` accepts code points from 0 to
 0x7FFFFFFF, as in Lua.
 
+`utf8.charpattern` is the same as in Lua 5.4: a pattern that matches
+exactly one UTF-8 byte sequence, for use with the `string` functions, as in
+`string.gmatch(s, utf8.charpattern)`. The pattern functions of this module
+read their patterns as UTF-8, so they raise an error for it; match one
+character with `"."` there instead.
+
 Some routines are new, providing Unicode-specific functions:
 
 ### `utf8.escape(s)`
