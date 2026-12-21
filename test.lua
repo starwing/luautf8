@@ -204,6 +204,27 @@ assert(utf8.charpos("你好world", 3) == 7 and select(2, utf8.charpos("你好wor
 assert(utf8.charpos("你好world", 1, 2) == 7 and select(2, utf8.charpos("你好world", 1, 2)) == 119)
 assert(utf8.next("你好", 1) == 4 and select(2, utf8.next("你好", 1)) == 22909)
 assert(utf8.next("你好world", 1, 2) == 7 and select(2, utf8.next("你好world", 1, 2)) == 119)
+-- charpos(s, i, n) counts n characters after i, so for n > 0 it is
+-- offset(s, n + 1, i); with n = 0 both give the character containing byte i
+do
+   local str = "你好world"
+   for _, i in ipairs { 1, 4, 7, 9 } do
+      for n = 0, 4 do
+         local o = utf8.offset(str, n == 0 and 0 or n + 1, i)
+         if o and o <= #str then
+            assert(utf8.charpos(str, i, n) == o)
+         else -- no character, or just after the end
+            assert(select('#', utf8.charpos(str, i, n)) == 0)
+         end
+         assert(utf8.next(str, i, n) == utf8.charpos(str, i, n))
+      end
+   end
+   assert(utf8.next(str) == 1 and utf8.next(str, 1) == 4 and utf8.next(str, 5, 0) == 4)
+   assert(utf8.next(str, 9, -3) == 4 and utf8.next(str, 7, -2) == 1)
+   -- no such character: no values, also just after the end
+   assert(utf8.offset("abc", 4) == 4 and select('#', utf8.charpos("abc", 4)) == 0)
+   assert(select('#', utf8.next("abc", 3)) == 0 and select('#', utf8.offset("abc", 5)) == 1)
+end
 -- charpos() and next() raise if the character they return is not valid
 -- UTF-8 or is followed by a stray continuation byte, as codes() does
 for _, c in ipairs { { "\255abc", 1 }, { "\192\128", 1 }, { "a\228\184", 2 },
