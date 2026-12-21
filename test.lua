@@ -199,6 +199,17 @@ do
    assert(utf8.charpos(s, 6, -5) == nil)
 end
 
+-- charpos() and next() raise if the character they return is not valid
+-- UTF-8 or is followed by a stray continuation byte, as codes() does
+for _, c in ipairs { { "\255abc", 1 }, { "\192\128", 1 }, { "a\228\184", 2 },
+   { "\237\160\128", 1 }, { "\244\144\128\128", 1 },
+   { "a\195\169\169b", 2 }, { "\128a", 1 } } do
+   assert_error(function() utf8.charpos(c[1], c[2]) end, "invalid UTF%-8 code")
+end
+assert(select(2, utf8.charpos("\0abc", 1)) == 0)
+assert_error(function() for _ in utf8.next, "a\255b" do end end, "invalid UTF%-8 code")
+assert_error(function() for _ in utf8.next, "a\128b" do end end, "invalid UTF%-8 code")
+
 local idx = 1
 for pos, code in utf8.next, s do
    assert(t[idx] == code)

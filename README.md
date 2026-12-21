@@ -154,7 +154,7 @@ Converts UTF-8 character position `n` to byte offset `position`.
 
 Also returns the code point at the resulting position.
 
-This function assumes that `s` is a valid UTF-8 string.
+Raises an error if the character at the resulting position is not valid UTF-8, or is followed by a stray continuation byte. The characters before it are not checked.
 
 **Example:**
 ```lua
@@ -178,7 +178,7 @@ If `s` and `i` are given, returns the byte position of the next UTF-8 character 
 
 Also returns the code point at the resulting position.
 
-This function assumes that `s` is a valid UTF-8 string.
+Raises an error if the character at the resulting position is not valid UTF-8, or is followed by a stray continuation byte. The characters before it are not checked.
 
 **Example:**
 ```lua

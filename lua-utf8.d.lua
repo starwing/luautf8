@@ -160,7 +160,8 @@ function utf8.upper(s) end
 function utf8.escape(s) end
 
 --- Converts UTF-8 character position n to byte position, also returning the
---- code point at the resulting position. Assumes s is valid UTF-8.
+--- code point at the resulting position. Raises an error if that character
+--- is not valid UTF-8.
 --- With one optional argument it is n; with two optional arguments they are
 --- i (byte position) and n (character count after i). Returns nothing when
 --- there is no such position.
@@ -174,7 +175,8 @@ function utf8.charpos(s, i, n) end
 --- Iterates through s: returns the byte position of the next character after
 --- i (or the n-th character), plus its code point. With only s given it
 --- returns the first character; utf8.next itself is the iterator, as in
---- `for pos, code in utf8.next, s do`. Returns nothing past the end.
+--- `for pos, code in utf8.next, s do`. Returns nothing past the end. Raises
+--- an error if that character is not valid UTF-8.
 --- @param s string
 --- @param i? integer
 --- @param n? integer
