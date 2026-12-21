@@ -1435,6 +1435,8 @@ static int Lutf8_ncasecmp(lua_State *L) {
         else {
             s1 = luU_decodechecked(L, s1, &ch1);
             s2 = luU_decodechecked(L, s2, &ch2);
+            if (luU_invalidcp(ch1) || luU_invalidcp(ch2))
+                return luaL_error(L, "invalid UTF-8 code");
             ch1 = lu_tofold(ch1), ch2 = lu_tofold(ch2);
         }
         if (ch1 != ch2) {

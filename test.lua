@@ -168,6 +168,9 @@ assert(utf8.ncasecmp("abe", "AbC") == 1)
 assert(utf8.ncasecmp("abc", "abcdef") == -1)
 assert(utf8.ncasecmp("abcdef", "abc") == 1)
 assert(utf8.ncasecmp("abZdef", "abcZef") == 1)
+-- encoded surrogates and code points above U+10FFFF are invalid, as for fold
+assert_error(function() utf8.ncasecmp("a\237\160\128", "a\237\160\128") end, "invalid UTF%-8 code")
+assert_error(function() utf8.ncasecmp("\244\144\128\128", "a") end, "invalid UTF%-8 code")
 
 assert(utf8.gsub("x^[]+$", "%p", "%%%0") == "x%^%[%]%+%$")
 
