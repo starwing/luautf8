@@ -276,6 +276,8 @@ If `default` is given, it will be used as the width for unprintable characters. 
 
 Returns the byte position `position` and the remaining width `remain`.  The `remain` value indicates the remaining width left unused after truncation. For a perfect fit, `remain` is 0. If the limit cannot be fully utilized, `remain` will be positive (for positive limit) or negative (for negative limit).
 
+Zero-width characters, such as combining marks, are kept or dropped together with the character before them.
+
 Notice that if even one byte can not put into `limit` space, this routine returns `i-1` for empty string (if `limit` is positive) or `j+1` (if `limit` is negative).
 
 **Example:**
