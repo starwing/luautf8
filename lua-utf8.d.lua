@@ -165,9 +165,10 @@ function utf8.escape(s) end
 --- With one optional argument it is n; with two optional arguments they are
 --- i (byte position) and n (character count after i). Returns nothing when
 --- there is no such position.
+--- @overload fun(s: string, n?: integer): integer?, integer?
 --- @param s string
---- @param i? integer
---- @param n? integer
+--- @param i integer
+--- @param n integer
 --- @return integer? position
 --- @return integer? codepoint
 function utf8.charpos(s, i, n) end
