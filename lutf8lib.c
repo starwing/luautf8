@@ -1056,9 +1056,13 @@ static int Lutf8_char(lua_State *L) {
 #define X(name)                                                           \
     static int Lutf8_##name(lua_State *L) {                               \
         int t = lua_type(L, 1);                                           \
-        if (t == LUA_TNUMBER)                                             \
-            lua_pushinteger(L, lu_to##name((utfint)lua_tointeger(L, 1))); \
-        else if (t == LUA_TSTRING) {                                      \
+        if (t == LUA_TNUMBER) {                                           \
+            lua_Integer code = luaL_checkinteger(L, 1);                   \
+            luaL_argcheck(                                                \
+                    L, 0 <= code && code <= LU_MAXCP, 1,                  \
+                    "value out of range");                                \
+            lua_pushinteger(L, lu_to##name((utfint)code));                \
+        } else if (t == LUA_TSTRING) {                                    \
             luaL_Buffer b;                                                \
             lu_Slice    sl = lu_toslice(L, 1);                            \
             const char *s = sl.s, *e = sl.e;                              \
