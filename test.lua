@@ -199,6 +199,11 @@ do
    assert(utf8.charpos(s, 6, -5) == nil)
 end
 
+-- README examples
+assert(utf8.charpos("你好world", 3) == 7 and select(2, utf8.charpos("你好world", 3)) == 119)
+assert(utf8.charpos("你好world", 1, 2) == 7 and select(2, utf8.charpos("你好world", 1, 2)) == 119)
+assert(utf8.next("你好", 1) == 4 and select(2, utf8.next("你好", 1)) == 22909)
+assert(utf8.next("你好world", 1, 2) == 7 and select(2, utf8.next("你好world", 1, 2)) == 119)
 -- charpos() and next() raise if the character they return is not valid
 -- UTF-8 or is followed by a stray continuation byte, as codes() does
 for _, c in ipairs { { "\255abc", 1 }, { "\192\128", 1 }, { "a\228\184", 2 },

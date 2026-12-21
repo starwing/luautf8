@@ -162,7 +162,7 @@ local pos, code = utf8.charpos("你好world", 3)
 -- pos=7 (byte position of 'w'), code=119 (code point of 'w')
 
 local pos, code = utf8.charpos("你好world", 1, 2)
--- pos=4 (2 characters after byte 1), code=22909 (code point of '好')
+-- pos=7 (2 characters after byte 1), code=119 (code point of 'w')
 ```
 
 ### `utf8.next(s [, i [, n]]) --> position, codepoint`
