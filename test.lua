@@ -613,6 +613,26 @@ do
    check("a%x{4E2D}%x{301}", -2, "%x{4E2D}%x{301}", 0)
 end
 
+-- README examples of the width functions
+do
+   assert(utf8.width("hello") == 5 and utf8.width("你好") == 4)
+   assert(utf8.width("hello world", 1, 5) == 5 and utf8.width(0x4E2D) == 2)
+   local idx, offset, width = utf8.widthindex("你好world", 3)
+   assert(idx == 2 and offset == 1 and width == 2)
+   idx, offset, width = utf8.widthindex("你好world", 4)
+   assert(idx == 2 and offset == 2 and width == 2)
+   local function limit(...)
+      local pos, remain = utf8.widthlimit(...)
+      return pos .. "," .. remain
+   end
+   assert(limit("hello world", 5) == "5,0")
+   assert(limit("/path/to/file.lua", -8) == "10,0")
+   assert(limit("world你好", 6) == "5,1")
+   assert(limit("你好world", 3, 1, 11) == "3,1")
+   local s = "a\226\148\128b" -- U+2500 has ambiguous width
+   assert(utf8.width(s, 1, #s, 2, 1) == 4 and utf8.width(s, 1, #s, 1, 1) == 3)
+end
+
 -- code point arguments of utf8.width must be integers from 0 to 0x10FFFF
 -- (Lua 5.1 and 5.2 truncate fractions)
 for _, bad in ipairs { -1, 0x110000, 2 ^ 32 + 0x4E2D, math.type and 0x4E2D + 0.5 or -2 } do

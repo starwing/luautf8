@@ -296,7 +296,7 @@ local pos, remain = utf8.widthlimit("world你好", 6)
 
 -- Substring truncation
 local pos, remain = utf8.widthlimit("你好world", 3, 1, 11)
--- pos=4, remain=1 (first character '你' has width 2, leaving 1 column unused)
+-- pos=3, remain=1 (first character '你' has width 2, leaving 1 column unused)
 ```
 
 ### `utf8.title(s) --> result`
@@ -493,8 +493,8 @@ utf8.width(s, true, 1)      -- ambi_is_double=true means width 2
 utf8.width(s, false, 1)     -- ambi_is_double=false means width 1
 
 -- New (v0.2.x):
-utf8.width(s, 1, #s+1, 2, 1)  -- ambiwidth=2
-utf8.width(s, 1, #s+1, 1, 1)  -- ambiwidth=1
+utf8.width(s, 1, #s, 2, 1)  -- ambiwidth=2
+utf8.width(s, 1, #s, 1, 1)  -- ambiwidth=1
 ```
 
 **Parameter mapping:**
