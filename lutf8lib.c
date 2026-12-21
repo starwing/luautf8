@@ -1070,6 +1070,8 @@ static int Lutf8_char(lua_State *L) {
             while (s < e) {                                               \
                 utfint ch = 0;                                            \
                 s = luU_decodechecked(L, s, &ch);                         \
+                if (luU_invalidcp(ch))                                    \
+                    return luaL_error(L, "invalid UTF-8 code");           \
                 luL_addutf8char(&b, lu_to##name(ch));                     \
             }                                                             \
             luaL_pushresult(&b);                                          \

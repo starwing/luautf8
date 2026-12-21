@@ -82,6 +82,14 @@ for _, f in ipairs { utf8.lower, utf8.upper, utf8.title, utf8.fold } do
    if math.type then assert(not pcall(f, 97.5)) end -- 5.1 truncates floats
 end
 assert(utf8.upper(97.0) == 65)
+-- encoded surrogates and code points above U+10FFFF are invalid UTF-8, as
+-- for utf8.len and utf8.codepoint
+for _, f in ipairs { utf8.lower, utf8.upper, utf8.title, utf8.fold } do
+   for _, bad in ipairs { "a\237\160\128", "\244\144\128\128", "\248\191\191\191\191" } do
+      local ok, err = pcall(f, bad)
+      assert(not ok and err:match "invalid UTF%-8 code")
+   end
+end
 
 assert(utf8.reverse "" == "")
 assert(utf8.reverse "\0\1\2\3" == "\3\2\1\0")
