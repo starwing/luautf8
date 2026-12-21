@@ -507,6 +507,34 @@ utf8.width(s, 1, #s+1, 1, 1)  -- ambiwidth=1
 
 Estimated affected users: < 5 out of 22 dependent packages (most don't pass `ambi_is_double`).
 
+## Development
+
+A [just](https://github.com/casey/just) file wraps the local workflow; run
+`just --list` for the full list.
+
+- `just` - build `lua-utf8.so` and run `test.lua`, `test_compat.lua`
+  and `test_pm.lua`
+- `just build` - build `lua-utf8.so` only
+- `just fmt` - format `lutf8lib.c` with `clang-format`
+- `just cov` - remove the previous build and coverage artifacts, rebuild with
+  `--coverage` through `luarocks make`, run the three test suites and print
+  the `lcov` summary for `lutf8lib.c`; needs `luarocks` and `lcov`, and
+  writes `coverage.info` and `lutf8lib.info` in the repository root
+- `just check-sig` - list the function signatures in `lutf8lib.c` that span two
+  or three lines; needs `python3`
+
+The `build` and `test` recipes (the default target is `test`) read these
+environment variables, with the defaults shown:
+
+- `CC` - C compiler, default `cc`
+- `LUA` - Lua interpreter used to run the tests, default `lua`
+- `LUA_INC` - directory holding the Lua headers, default
+  `/opt/homebrew/include/lua`
+- `LUA_LIB` - directory holding the Lua library, default `/opt/homebrew/lib`
+
+`just cov` uses the `luarocks`, `lua` and `lcov` found on `PATH` and
+does not read `LUA`.
+
 ## Improvements Needed
 
 - Add Lua 5.3 spec test-suite
