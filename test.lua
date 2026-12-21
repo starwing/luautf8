@@ -80,6 +80,11 @@ for bad, cp in pairs { ["\237\160\128"] = 0xD800, ["\244\144\128\128"] = 0x11000
    assert(utf8.byte(bad, 1, -1, true) == cp)
 end
 assert(utf8.byte("a\237\160\128b", 2, 2, true) == 0xD800)
+-- lead bytes 0xFE and 0xFF start no sequence, even with lax
+for _, bad in ipairs { "\254\128\128\128\128\128\128", "\255\128\128\128\128\128\128\128" } do
+   assert_error(function() utf8.byte(bad, 1, -1, true) end, "invalid UTF%-8 code")
+   assert_error(function() utf8.codepoint(bad, 1, -1, true) end, "invalid UTF%-8 code")
+end
 do -- utf8.byte reserves stack space for every code point it returns (7500
    -- values in 15000 bytes, within the 8000-slot limit of Lua 5.1 and LuaJIT)
    local long = ("a\228\184\173"):rep(2500) .. ("\228\184\173"):rep(2500)
