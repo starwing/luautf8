@@ -356,11 +356,13 @@ local result = {
    [16] = 24618,
    [19] = 20861,
 }
-for p, c in utf8.codes(s) do
-   assert(result[p] == c)
-end
-for p, c in utf8.codes(s, true) do
-   assert(result[p] == c)
+for _, lax in ipairs { false, true } do
+   local n = 0
+   for p, c in utf8.codes(s, lax) do
+      assert(result[p] == c)
+      n = n + 1
+   end
+   assert(n == 7)
 end
 -- like Lua's, the iterator stops on a state outside the string
 do
