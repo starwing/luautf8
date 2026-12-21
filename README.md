@@ -522,6 +522,11 @@ A [just](https://github.com/casey/just) file wraps the local workflow; run
   writes `coverage.info` and `lutf8lib.info` in the repository root
 - `just check-sig` - list the function signatures in `lutf8lib.c` that span two
   or three lines; needs `python3`
+- `just luals` - check `test*.lua` and `lua-utf8.d.lua` with
+  `lua-language-server` at `Warning` level; LuaLS diagnoses a whole workspace
+  and its `--check` wants a directory, so the recipe copies them into a
+  scratch one and removes it afterwards, and it exits non-zero when LuaLS
+  reports anything; needs `lua-language-server`
 
 The `build` and `test` recipes (the default target is `test`) read these
 environment variables, with the defaults shown:

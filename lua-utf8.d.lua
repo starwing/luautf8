@@ -41,6 +41,8 @@ function utf8.codepoint(s, i, j, lax) end
 --- @param s string
 --- @param lax? boolean
 --- @return fun(s: string, i: integer): integer?, integer?
+--- @return string
+--- @return integer start
 function utf8.codes(s, lax) end
 
 -- ==================== string module compatibility ====================

@@ -75,7 +75,7 @@ for _, bad in ipairs { "\255", "a\192\128" } do
    assert_error(function() utf8.byte(bad, 1, -1, true) end, "invalid UTF%-8 code")
 end
 for bad, cp in pairs { ["\237\160\128"] = 0xD800, ["\244\144\128\128"] = 0x110000,
-                       ["\248\136\136\136\136"] = 0x208208 } do
+   ["\248\136\136\136\136"] = 0x208208 } do
    assert_error(function() utf8.byte(bad, 1, -1) end, "invalid UTF%-8 code")
    assert(utf8.byte(bad, 1, -1, true) == cp)
 end
@@ -99,7 +99,7 @@ assert_error(function() utf8.char(-1) end, "bad argument #1 to 'char' %(value ou
 -- like Lua's utf8.char, it accepts values up to 0x7FFFFFFF (six bytes)
 assert(utf8.char(0x110000) == "\244\144\128\128")
 assert(utf8.char(0x7FFFFFFF) == "\253\191\191\191\191\191")
-for _, big in ipairs { 0x80000000, 2^32, 2^32 + 65, -2^32, math.maxinteger or 2^53 } do
+for _, big in ipairs { 0x80000000, 2 ^ 32, 2 ^ 32 + 65, -2 ^ 32, math.maxinteger or (2 ^ 53) } do
    assert_error(function() utf8.char(65, big) end, "bad argument #2 to 'char' %(value out of range%)")
 end
 assert(utf8.char(0x10FFFF) == "\244\143\191\191")
@@ -372,7 +372,7 @@ end
 -- like Lua's, the iterator stops on a state outside the string
 do
    local f, str = utf8.codes("abcdef")
-   for _, n in ipairs { -1, 6, 7, 2^31, 2^32, 2^32 + 3 } do
+   for _, n in ipairs { -1, 6, 7, 2 ^ 31, 2 ^ 32, 2 ^ 32 + 3 } do
       assert(f(str, n) == nil)
    end
    assert(f(str, 0) == 1 and f(str, 3) == 4)
@@ -818,7 +818,7 @@ end
 -- Invalid UTF-8 after the first non-NFC character used to abort normalize_nfc
 -- on an assert (isnfc stops at that character, so it need not notice)
 for _, s in ipairs { "a\204\129\255", "a\204\129b\128", "a\204\129\237\160\128",
-                     "a\204\129\225\136", "x" .. ("\204\129\204\150"):rep(20) .. "\255" } do
+   "a\204\129\225\136", "x" .. ("\204\129\204\150"):rep(20) .. "\255" } do
    assert_error(function() utf8.normalize_nfc(s) end, "not valid UTF%-8")
 end
 

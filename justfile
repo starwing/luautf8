@@ -75,3 +75,13 @@ check-sig:
                 elif n>2: three.append(nm.group(1) if nm else '?')
     print('2-line signatures', len(two), two)
     print('3-line signatures', len(three), three)
+
+# LuaLS check: it diagnoses a whole workspace and --check wants a directory,
+# so the test files and the definition file go to a scratch one
+luals:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    ws=$(mktemp -d)
+    trap 'rm -rf "$ws"' EXIT
+    cp test*.lua lua-utf8.d.lua "$ws"/
+    lua-language-server --check="$ws" --checklevel=Warning
