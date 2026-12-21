@@ -1285,7 +1285,7 @@ static int Lutf8_offset(lua_State *L) {
     posi = luB_relat(luaL_optinteger(L, 3, posi), len);
     luaL_argcheck(
             L, 1 <= posi && --posi <= (lua_Integer)len, 3,
-            "position out of range");
+            "position out of bounds");
     if (n == 0) {
         /* find beginning of current byte sequence */
         while (posi > 0 && lu_iscontp(s + posi)) posi--;
