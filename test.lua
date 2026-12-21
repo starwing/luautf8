@@ -279,6 +279,15 @@ assert(select('#', utf8.codepoint("abc", 3, 2)) == 0)
 assert_error(function() utf8.codepoint("abc", 1, 100) end, "out of bounds")
 assert_error(function() utf8.codepoint(utf8.char(0xD800), 1, 1) end, "invalid UTF%-8 code")
 assert(utf8.codepoint(utf8.char(0xD800), 1, 1, true) == 0xD800)
+-- codepoint() and codes() with lax still raise on malformed sequences, as in Lua
+assert(utf8.codepoint("abc") == 97)
+assert_error(function() utf8.codepoint("a\255b", 1, -1, true) end, "invalid UTF%-8 code")
+do
+   local t = {}
+   for _, c in utf8.codes("a\237\160\128", true) do t[#t + 1] = c end
+   assert(#t == 2 and t[2] == 0xD800)
+   assert_error(function() for _ in utf8.codes("a\255b", true) do end end, "invalid UTF%-8 code")
+end
 
 -- test escape
 assert_error(function() E "%{1a1}" end, "invalid escape 'a'")
