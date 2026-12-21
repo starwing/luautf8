@@ -12,13 +12,15 @@ utf8.charpattern = "[\0-\x7F\xC2-\xF4][\x80-\xBF]*"
 
 -- ==================== Lua 5.3 utf8 compatibility ====================
 
---- Returns the position (in bytes) where the encoding of the n-th character
---- of s (counting from position 1) starts, or the position after the i-th
---- character. Returns nil if n is 0 or out of range.
+--- Returns the byte positions where the n-th character of s, counting from
+--- the character at byte position i (default 1, or #s + 1 when n is
+--- negative), starts and ends, as Lua 5.5 does. With n = 0, returns the
+--- character that contains byte i. Returns nil if there is no such character.
 --- @param s string
 --- @param n integer
 --- @param i? integer
---- @return integer?
+--- @return integer? start
+--- @return integer? last
 function utf8.offset(s, n, i) end
 
 --- Returns the code points of the substring starting at byte position i and

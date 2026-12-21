@@ -1267,11 +1267,11 @@ static void lu_moveforward(
     *pn = n;
 }
 
-static lua_Integer lu_endoffset(const char *s, lua_Integer posi) {
+static lua_Integer lu_endoffset(lua_State *L, const char *s, lua_Integer posi) {
     if ((s[posi] & 0x80) != 0) {
-        do {
-            posi++;
-        } while (lu_iscontp(s + posi + 1));
+        if (lu_iscontp(s + posi))
+            return luaL_error(L, "initial position is a continuation byte");
+        while (lu_iscontp(s + posi + 1)) posi++;
     }
     /* else one-byte character: final position is the initial one */
     return posi + 1;
@@ -1299,7 +1299,7 @@ static int Lutf8_offset(lua_State *L) {
     }
     if (n != 0) return lua_pushnil(L), 1;
     lua_pushinteger(L, posi + 1);
-    lua_pushinteger(L, lu_endoffset(s, posi));
+    lua_pushinteger(L, lu_endoffset(L, s, posi));
     return 2;
 }
 
