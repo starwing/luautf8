@@ -35,19 +35,16 @@ static int luU_invalidcp(utfint ch)
 #endif
 
 static size_t luU_encode(char *buff, utfint x) {
-    int n = 1; /* bytes written so far, counting from the end */
+    int    n = 1;      /* bytes written so far, counting from the end */
+    utfint mfb = 0x3f; /* bits available in the first byte */
     assert(x <= LU_UTF8_MAX);
-    if (x < 0x80)
-        buff[LU_BUFFSZ - 1] = x & 0x7F;
-    else {
-        utfint mfb = 0x3f; /* bits available in the first byte */
-        do {
-            buff[LU_BUFFSZ - (n++)] = 0x80 | (x & 0x3f);
-            x >>= 6;
-            mfb >>= 1; /* one less bit remains in the first byte */
-        } while (x > mfb);
-        buff[LU_BUFFSZ - n] = (char)(((~mfb << 1) | x) & 0xFF);
+    if (x < 0x80) return (buff[LU_BUFFSZ - 1] = x & 0x7F), 1;
+    while (x > mfb) {
+        buff[LU_BUFFSZ - (n++)] = 0x80 | (x & 0x3f);
+        x >>= 6;
+        mfb >>= 1; /* one less bit remains in the first byte */
     }
+    buff[LU_BUFFSZ - n] = (char)(((~mfb << 1) | x) & 0xFF);
     return n;
 }
 
@@ -56,10 +53,9 @@ static const char *luU_decode(const char *s, utfint *val, int strict) {
                                     0x10000u, 0x200000u, 0x4000000u};
     int                 c = s[0] & 0xFF;
     utfint              res = 0;
+    if (c >= 0xFE) return NULL; /* would need six or more continuation bytes */
     if (c < 0x80)
         res = c;
-    else if (c >= 0xFE)
-        return NULL; /* would need six or more continuation bytes */
     else {
         int count = 0;
         for (; c & 0x40; c <<= 1) {
@@ -72,10 +68,8 @@ static const char *luU_decode(const char *s, utfint *val, int strict) {
             return NULL; /* invalid byte sequence */
         s += count;
     }
-    if (strict) {
-        /* reject codepoints above U+10FFFF and surrogates */
-        if (res > LU_MAXCP || (0xD800u <= res && res <= 0xDFFFu)) return NULL;
-    }
+    /* reject codepoints above U+10FFFF and surrogates */
+    if (strict && luU_invalidcp(res)) return NULL;
     if (val) *val = res;
     return s + 1; /* include the first byte */
 }
@@ -113,21 +107,19 @@ static const char *luU_relat(lu_Slice s, lua_Integer idx) {
 }
 
 static int luU_range(lu_Slice s, lua_Integer *i, lua_Integer *j) {
-    const char *ps = luU_relat(s, *i);
-    const char *pe = luU_relat(s, *j);
+    const char *ps = luU_relat(s, *i), *pe = luU_relat(s, *j);
     *i = (ps ? ps : (*i > 0 ? s.e : s.s)) - s.s;
     *j = (pe ? luU_next(pe, s.e) : (*j > 0 ? s.e : s.s)) - s.s;
     return *i < *j;
 }
 
 /* Indexed by top nibble of first byte in code unit */
-static uint8_t lu_code_unit_len[] = {1,  1,  1,  1,  1, 1, 1, 1,
-                                     -1, -1, -1, -1, 2, 2, 3, 4};
+static uint8_t lu_prefixlen[] = {1,  1,  1,  1,  1, 1, 1, 1,
+                                 -1, -1, -1, -1, 2, 2, 3, 4};
 
 static const char *luU_invalidseq(lu_Slice sl, uint8_t c) {
     const char *s = sl.s, *e = sl.e;
-    uint8_t     needed_bytes = lu_code_unit_len[c >> 4];
-    uint8_t     c2, c3, c4;
+    uint8_t     c2, c3, c4, needed_bytes = lu_prefixlen[c >> 4];
     if (e - s < needed_bytes) return s; /* String is truncated */
     c2 = *(s + 1);
     if ((c2 & 0xC0) != 0x80) return s; /* 2nd byte is not a continuation byte */
@@ -155,7 +147,7 @@ static const char *luU_invalidseq(lu_Slice sl, uint8_t c) {
 
 static const char *luU_invalidoffset(lu_Slice sl) {
     const char *s = sl.s, *e = sl.e;
-    while (s < e) {
+    for (; s < e; ++s) {
         uint8_t c = *s;
         if (c >= 0x80) {
             /* At the start of a sequence:
@@ -164,9 +156,7 @@ static const char *luU_invalidoffset(lu_Slice sl) {
              * - c >= 0xF5: invalid codepoint > U+10FFFF or 0xFE/0xFF. */
             if (c < 0xC2 || c >= 0xF5) return s;
             if (luU_invalidseq(lu_newslice(s, e - s), c)) return s;
-            s += lu_code_unit_len[c >> 4];
-        } else {
-            s++;
+            s += lu_prefixlen[c >> 4] - 1;
         }
     }
     return NULL;
@@ -195,10 +185,7 @@ static const char *luU_invalidoffset(lu_Slice sl) {
     X(fold)
 
 static int luT_find(range_table *t, size_t size, utfint ch) {
-    size_t begin, end;
-
-    begin = 0;
-    end = size;
+    size_t begin = 0, end = size;
     while (begin < end) {
         size_t mid = (begin + end) / 2;
         if (t[mid].last < ch)
@@ -212,10 +199,7 @@ static int luT_find(range_table *t, size_t size, utfint ch) {
 }
 
 static int luT_convert(conv_table *t, size_t size, utfint ch) {
-    size_t begin, end;
-
-    begin = 0;
-    end = size;
+    size_t begin = 0, end = size;
     while (begin < end) {
         size_t mid = (begin + end) / 2;
         if (t[mid].last < ch)
@@ -235,10 +219,8 @@ static int luT_convert(conv_table *t, size_t size, utfint ch) {
 static int luN_findcanon(utfint ch) {
     /* The first codepoint with canonicalization class != 0 is U+0300 COMBINING
      * GRAVE ACCENT */
-    if (ch < 0x300) {
-        return 0;
-    }
     size_t begin = 0, end = lu_tabsize(nfc_combining_table);
+    if (ch < 0x300) return 0;
     while (begin < end) {
         size_t mid = (begin + end) / 2;
         if (nfc_combining_table[mid].last < ch)
@@ -254,9 +236,8 @@ static int luN_findcanon(utfint ch) {
 static nfc_table *luN_quickcheck(utfint ch) {
     /* The first character which needs to be checked for possible NFC violations
      * is U+0300 COMBINING GRAVE ACCENT */
-    size_t begin = 0, end;
+    size_t begin = 0, end = lu_tabsize(nfc_quickcheck_table);
     if (ch < 0x300) return NULL;
-    end = lu_tabsize(nfc_quickcheck_table);
     while (begin < end) {
         size_t mid = (begin + end) / 2;
         utfint found = nfc_quickcheck_table[mid].cp;
@@ -285,9 +266,8 @@ static int luN_combine(utfint cp1, utfint cp2, utfint *dest) {
                 && nfc_composite_table[mid].cp2 == cp2) {
             if (dest) *dest = nfc_composite_table[mid].dest;
             return 1;
-        } else {
+        } else
             return 0;
-        }
     }
     return 0;
 }
@@ -387,15 +367,11 @@ static void luN_mergepass(uint32_t **ps, uint32_t **pd, size_t n, size_t run) {
 
 static void luN_stablesort(uint32_t *vector, uint32_t *scratch, size_t size) {
     /* Stable bottom-up merge sort for combining marks in NFC normalization. */
-    uint32_t *src, *dest;
-    size_t    limit = size - 1, runsize, i;
-    for (i = 0; i < limit; i += 2) {
-        if ((vector[i] & 0xFF) > (vector[i + 1] & 0xFF)) {
-            uint32_t temp = vector[i];
-            vector[i] = vector[i + 1];
-            vector[i + 1] = temp;
-        }
-    }
+    uint32_t *src, *dest, temp;
+    size_t    runsize, i, limit = size - 1;
+    for (i = 0; i < limit; i += 2)
+        if ((vector[i] & 0xFF) > (vector[i + 1] & 0xFF))
+            temp = vector[i], vector[i] = vector[i + 1], vector[i + 1] = temp;
     if (size <= 2) return;
     runsize = 2, src = vector, dest = scratch;
     while (runsize < size)
@@ -404,25 +380,15 @@ static void luN_stablesort(uint32_t *vector, uint32_t *scratch, size_t size) {
 }
 
 static void luN_stableinsert(uint32_t *v, size_t size, size_t i) {
-    uint32_t item = v[i];
-    uint32_t cc = item & 0xFF;
-    if (i > 0) {
-        if (cc < (v[i - 1] & 0xFF)) {
-            do {
-                v[i] = v[i - 1], i--;
-            } while (i > 0 && cc < (v[i - 1] & 0xFF));
-            v[i] = item;
-            return;
-        }
+    uint32_t item = v[i], cc = item & 0xFF;
+    if (i > 0 && cc < (v[i - 1] & 0xFF)) {
+        for (; i > 0 && cc < (v[i - 1] & 0xFF); i--) v[i] = v[i - 1];
+        v[i] = item;
+        return;
     }
-    if (i < size - 1) {
-        if (cc > (v[i + 1] & 0xFF)) {
-            do {
-                v[i] = v[i + 1], i++;
-            } while (i < size - 1 && cc > (v[i + 1] & 0xFF));
-            v[i] = item;
-            return;
-        }
+    if (i < size - 1 && cc > (v[i + 1] & 0xFF)) {
+        for (; i < size - 1 && cc > (v[i + 1] & 0xFF); i++) v[i] = v[i + 1];
+        v[i] = item;
     }
 }
 
@@ -442,7 +408,7 @@ typedef struct lu_NFC {
     luaL_Buffer *buff;            /* output buffer being filled */
     const char  *s, *e, *to_copy; /* input cursor, end, copy start */
     utfint       starter, ch;     /* current starter, current ch */
-    int          canon_cls, prev_canon_cls, fixedup;
+    int          canon_cls, prev_cc, fixedup; /* class of ch, prev; changed */
     uint32_t     onstack[LU_BUFFSZ * 2];      /* vector, then sort scratch */
     size_t       vec_size, vec_max;           /* in use, capacity */
     uint32_t    *vector;                      /* onstack, or a grown userdata */
@@ -452,36 +418,30 @@ typedef struct lu_NFC {
 } lu_NFC;
 
 static void luV_grow(lu_NFC *ctx, size_t needed) {
-    size_t    new_size = ctx->vec_max;
-    uint32_t *new_vector;
-    if (needed < new_size) return;
-    while (needed >= new_size) new_size *= 2;
-    new_vector = (uint32_t *)lua_newuserdata(
-            ctx->L, new_size * 2 * sizeof(uint32_t));
-    memcpy(new_vector, ctx->vector, ctx->vec_size * sizeof(uint32_t));
+    size_t    nsz = ctx->vec_max;
+    uint32_t *nvec;
+    if (needed < nsz) return;
+    while (needed >= nsz) nsz *= 2;
+    nvec = (uint32_t *)lua_newuserdata(ctx->L, nsz * 2 * sizeof(uint32_t));
+    memcpy(nvec, ctx->vector, ctx->vec_size * sizeof(uint32_t));
     /* Slot 2 anchors the userdata, so a later error cannot leak it */
     lua_replace(ctx->L, 2);
-    ctx->vec_max = new_size;
-    ctx->vector = new_vector;
+    ctx->vec_max = nsz, ctx->vector = nvec;
 }
 
 static void luN_sort(lu_NFC *ctx) {
     size_t i;
-    for (i = 1; i < ctx->vec_size; i++) {
-        if ((ctx->vector[i - 1] & 0xFF) > (ctx->vector[i] & 0xFF)) {
-            luN_stablesort(
-                    ctx->vector, ctx->vector + ctx->vec_max, ctx->vec_size);
-            ctx->fixedup = 1;
-            break;
-        }
-    }
+    for (i = 1; i < ctx->vec_size; i++)
+        if ((ctx->vector[i - 1] & 0xFF) > (ctx->vector[i] & 0xFF)) break;
+    if (i >= ctx->vec_size) return;
+    luN_stablesort(ctx->vector, ctx->vector + ctx->vec_max, ctx->vec_size);
+    ctx->fixedup = 1;
 }
 
 static int luN_fixmust1(lu_NFC *ctx, size_t i) {
     nfc_table *mark_entry = luN_quickcheck(ctx->vector[i] >> 8);
     ctx->vector[i] = (mark_entry->data1 << 8) | mark_entry->data2;
-    ctx->fixedup = 1;
-    return 1;
+    return ctx->fixedup = 1;
 }
 
 static int luN_fixdecomp2(lu_NFC *ctx, size_t i, decompose_table *decomp) {
@@ -527,8 +487,7 @@ static int luN_fix(lu_NFC *ctx, size_t i) {
         ctx->vec_size--;
         memmove(&ctx->vector[i], &ctx->vector[i + 1],
                 sizeof(uint32_t) * (ctx->vec_size - i));
-        ctx->fixedup = 1;
-        return 1;
+        return ctx->fixedup = 1;
     }
     return luN_fixdecomp(ctx, i, markcc, mark);
 }
@@ -562,27 +521,24 @@ static void luN_emit(lu_NFC *ctx) {
 
 static void luN_expandmust2(lu_NFC *ctx) {
     size_t     i, j, n = 0;
-    nfc_table *mark_entry;
+    nfc_table *me;
     for (i = 0; i < ctx->vec_size; i++) {
-        mark_entry = luN_quickcheck(ctx->vector[i] >> 8);
-        if (mark_entry && mark_entry->reason == REASON_MUST_CONVERT_2) n++;
+        me = luN_quickcheck(ctx->vector[i] >> 8);
+        if (me && me->reason == REASON_MUST_CONVERT_2) n++;
     }
     if (n == 0) return;
     luV_grow(ctx, ctx->vec_size + n);
     /* Expanding from the front would be quadratic in place */
     for (i = ctx->vec_size, j = i + n; i-- > 0;) {
-        mark_entry = luN_quickcheck(ctx->vector[i] >> 8);
-        if (mark_entry && mark_entry->reason == REASON_MUST_CONVERT_2) {
-            ctx->vector[--j] = (mark_entry->data2 << 8)
-                             | luN_findcanon(mark_entry->data2);
-            ctx->vector[--j] = (mark_entry->data1 << 8)
-                             | luN_findcanon(mark_entry->data1);
-        } else {
+        me = luN_quickcheck(ctx->vector[i] >> 8);
+        if (!me || me->reason != REASON_MUST_CONVERT_2)
             ctx->vector[--j] = ctx->vector[i];
+        else {
+            ctx->vector[--j] = (me->data2 << 8) | luN_findcanon(me->data2);
+            ctx->vector[--j] = (me->data1 << 8) | luN_findcanon(me->data1);
         }
     }
-    ctx->vec_size += n;
-    ctx->fixedup = 1;
+    ctx->vec_size += n, ctx->fixedup = 1;
 }
 
 static int luN_process(lu_NFC *ctx) {
@@ -601,8 +557,7 @@ static void luN_accumulate(lu_NFC *ctx) {
     ctx->vector[ctx->vec_size++] = (ctx->ch << 8) | (ctx->canon_cls & 0xFF);
 }
 
-/* Handle a deprecated starter that splits into two combining marks. */
-static int luN_splitstarter(lu_NFC *ctx, const char *new_s) {
+static int luN_splitstarter(lu_NFC *ctx, const char *ns) {
     utfint conv1, conv2;
     int    cc1, cc2;
     if (!ctx->entry || ctx->entry->reason != REASON_MUST_CONVERT_2) return 0;
@@ -614,10 +569,9 @@ static int luN_splitstarter(lu_NFC *ctx, const char *new_s) {
     luV_grow(ctx, ctx->vec_size + 2);
     ctx->vector[ctx->vec_size++] = (conv1 << 8) | (cc1 & 0xFF);
     ctx->vector[ctx->vec_size++] = (conv2 << 8) | (cc2 & 0xFF);
-    ctx->s = new_s;
-    ctx->prev_canon_cls = cc2;
-    ctx->fixedup = 1;
-    return 1;
+    ctx->s = ns;
+    ctx->prev_cc = cc2;
+    return ctx->fixedup = 1;
 }
 
 static void luN_nextstarter(lu_NFC *ctx) {
@@ -682,17 +636,16 @@ static void luN_convertstarter(lu_NFC *ctx) {
 static void luN_expand(lu_NFC *ctx) {
     utfint out[LU_BUFFSZ];
     int    i, n = luN_flat(ctx->ch, out, 0);
+    utfint c = out[0];
     for (i = n - 1; i > 0; --i) ctx->pend[ctx->npend++] = out[i];
-    ctx->ch = out[0];
-    ctx->entry = luN_quickcheck(ctx->ch);
-    ctx->has_virtual = 1;
+    ctx->ch = c, ctx->entry = luN_quickcheck(c), ctx->has_virtual = 1;
 }
 
 static int luN_starter(lu_NFC *ctx, const char *new_s) {
     ctx->entry = luN_quickcheck(ctx->ch);
     if (luN_isbothstarters(ctx->entry)) luN_expand(ctx);
     if (luN_splitstarter(ctx, new_s)) return 1;
-    if (ctx->prev_canon_cls) {
+    if (ctx->prev_cc) {
         if (luN_process(ctx)) return 2;
     } else if (ctx->starter != (utfint)-1) {
         luN_nextstarter(ctx);
@@ -710,7 +663,7 @@ static void luN_init(lu_NFC *c, lua_State *L, luaL_Buffer *b, lu_Slice v) {
     c->s = v.s, c->e = v.e;
     c->to_copy = v.s;
     c->starter = (utfint)-1, c->ch = 0;
-    c->canon_cls = 0, c->prev_canon_cls = 0;
+    c->canon_cls = 0, c->prev_cc = 0;
     c->fixedup = 0;
     c->vec_size = 0;
     c->vec_max = LU_BUFFSZ;
@@ -732,37 +685,28 @@ static int luN_next(lu_NFC *ctx, const char **new_s) {
 
 static void luN_run(lu_NFC *ctx) {
     int         r;
-    const char *new_s;
-    while (luN_next(ctx, &new_s)) {
+    const char *ns;
+    while (luN_next(ctx, &ns)) {
         ctx->canon_cls = luN_findcanon(ctx->ch);
-        if (!ctx->canon_cls) {
-            r = luN_starter(ctx, new_s);
+        if (ctx->canon_cls)
+            luN_accumulate(ctx);
+        else {
+            r = luN_starter(ctx, ns);
             if (r == 1) continue;
             if (r == 2) return;
-        } else {
-            luN_accumulate(ctx);
         }
-        ctx->s = new_s;
-        ctx->prev_canon_cls = ctx->canon_cls;
+        ctx->s = ns, ctx->prev_cc = ctx->canon_cls;
     }
     if (ctx->vec_size && luN_process(ctx)) return;
     if (ctx->starter != (utfint)-1) luL_addutf8char(ctx->buff, ctx->starter);
-}
-
-static void luN_fromstring(lua_State *L, luaL_Buffer *b, lu_Slice v) {
-    lu_NFC ctx;
-    luN_init(&ctx, L, b, v);
-    luN_run(&ctx);
 }
 
 /* Grapheme cluster support */
 
 static int luG_hangultype(utfint ch) {
     /* The first Hangul codepoint is U+1100 */
-    if (ch < 0x1100) {
-        return 0;
-    }
     size_t begin = 0, end = lu_tabsize(hangul_table);
+    if (ch < 0x1100) return 0;
     while (begin < end) {
         size_t mid = (begin + end) / 2;
         if (hangul_table[mid].last < ch)
@@ -777,10 +721,8 @@ static int luG_hangultype(utfint ch) {
 
 static int luG_indictype(utfint ch) {
     /* The first Indic conjunct codepoint is U+0300 */
-    if (ch < 0x300) {
-        return 0;
-    }
     size_t begin = 0, end = lu_tabsize(indic_table);
+    if (ch < 0x300) return 0;
     while (begin < end) {
         size_t mid = (begin + end) / 2;
         if (indic_table[mid].last < ch)
@@ -810,18 +752,12 @@ static int luT_isgraph(utfint ch) {
     if (luT_in(space_table, ch)) return 0;
     if (luT_in(graph_table, ch)) return 1;
     if (luT_in(compose_table, ch)) return 1;
-    if (luT_find(space_table, lu_tabsize(space_table), ch)) return 0;
-    if (luT_find(graph_table, lu_tabsize(graph_table), ch)) return 1;
-    if (luT_find(compose_table, lu_tabsize(compose_table), ch)) return 1;
     return 0;
 }
 
 static int luT_isalnum(utfint ch) {
     if (luT_in(alpha_table, ch)) return 1;
     if (luT_in(alnum_extend_table, ch)) return 1;
-    if (luT_find(alpha_table, lu_tabsize(alpha_table), ch)) return 1;
-    if (luT_find(alnum_extend_table, lu_tabsize(alnum_extend_table), ch))
-        return 1;
     return 0;
 }
 
@@ -830,14 +766,6 @@ static int luW_width(utfint ch, int ambiwidth, int default_width) {
     if (luT_in(compose_table, ch)) return default_width;
     if (luT_in(doublewidth_table, ch)) return 2;
     if (luT_in(ambiwidth_table, ch)) return ambiwidth;
-    if (luT_find(unprintable_table, lu_tabsize(unprintable_table), ch))
-        return default_width;
-    if (luT_find(compose_table, lu_tabsize(compose_table), ch))
-        return default_width;
-    if (luT_find(doublewidth_table, lu_tabsize(doublewidth_table), ch))
-        return 2;
-    if (luT_find(ambiwidth_table, lu_tabsize(ambiwidth_table), ch))
-        return ambiwidth;
     return 1;
 }
 
@@ -873,12 +801,9 @@ static void luL_addutf8char(luaL_Buffer *b, utfint ch) {
 }
 
 static lua_Integer luB_relat(lua_Integer pos, size_t len) {
-    if (pos >= 0)
-        return pos;
-    else if (0u - (size_t)pos > len)
-        return 0;
-    else
-        return (lua_Integer)len + pos + 1;
+    if (pos >= 0) return pos;
+    if (0u - (size_t)pos > len) return 0;
+    return (lua_Integer)len + pos + 1;
 }
 
 static void luB_range(lua_State *L, size_t n, lua_Integer *i, lua_Integer *j) {
@@ -890,7 +815,7 @@ static void luB_range(lua_State *L, size_t n, lua_Integer *i, lua_Integer *j) {
 
 static int Lutf8_len(lua_State *L) {
     size_t      len, n;
-    const char *s = luaL_checklstring(L, 1, &len), *p, *e;
+    const char *p, *e, *s = luaL_checklstring(L, 1, &len);
     lua_Integer posi = luB_relat(luaL_optinteger(L, 2, 1), len);
     lua_Integer posj = luB_relat(luaL_optinteger(L, 3, len), len);
     int         lax = lua_toboolean(L, 4);
@@ -906,8 +831,7 @@ static int Lutf8_len(lua_State *L) {
             p = np;
         }
     }
-    lua_pushinteger(L, n);
-    return 1;
+    return lua_pushinteger(L, n), 1;
 }
 
 static int Lutf8_sub(lua_State *L) {
@@ -916,10 +840,8 @@ static int Lutf8_sub(lua_State *L) {
     lua_Integer posi = luaL_checkinteger(L, 2);
     lua_Integer posj = luaL_optinteger(L, 3, -1);
     if (luU_range(lu_newslice(s, e - s), &posi, &posj))
-        lua_pushlstring(L, s + posi, posj - posi);
-    else
-        lua_pushliteral(L, "");
-    return 1;
+        return lua_pushlstring(L, s + posi, posj - posi), 1;
+    return lua_pushliteral(L, ""), 1;
 }
 
 static int Lutf8_reverse(lua_State *L) {
@@ -936,7 +858,7 @@ static int Lutf8_reverse(lua_State *L) {
     } else {
         for (prev = e; s < prev; prev = pprev) {
             utfint code = 0;
-            pprev = luU_prev(s, prev);
+            pprev = luU_prev(s, prev), assert(pprev);
             if (luU_decodechecked(L, pprev, &code) != prev)
                 return luaL_error(L, "invalid UTF-8 code");
             if (luU_invalidcp(code)) return luaL_error(L, "invalid UTF-8 code");
@@ -947,8 +869,7 @@ static int Lutf8_reverse(lua_State *L) {
         }
         luaL_addlstring(&b, s, e - s); /* marks with no base before them */
     }
-    luaL_pushresult(&b);
-    return 1;
+    return luaL_pushresult(&b), 1;
 }
 
 static int Lutf8_byte(lua_State *L) {
@@ -980,8 +901,7 @@ static int Lutf8_codepoint(lua_State *L) {
     size_t      len = e - s;
     lua_Integer posi = luB_relat(luaL_optinteger(L, 2, 1), len);
     lua_Integer posj = luB_relat(luaL_optinteger(L, 3, posi), len);
-    int         lax = lua_toboolean(L, 4);
-    int         n;
+    int         n, lax = lua_toboolean(L, 4);
     const char *se;
     luaL_argcheck(L, posi >= 1, 2, "out of bounds");
     luaL_argcheck(L, posj <= (lua_Integer)len, 3, "out of bounds");
@@ -990,15 +910,12 @@ static int Lutf8_codepoint(lua_State *L) {
         return luaL_error(L, "string slice too long");
     n = (int)(posj - posi + 1);
     luaL_checkstack(L, n, "string slice too long");
-    n = 0;
-    se = s + posj;
-    for (n = 0, s += posi - 1; s < se;) {
+    for (n = 0, se = s + posj, s += posi - 1; s < se; ++n) {
         utfint code = 0;
         s = luU_decodechecked(L, s, &code);
         if (!lax && luU_invalidcp(code))
             return luaL_error(L, "invalid UTF-8 code");
         lua_pushinteger(L, code);
-        n++;
     }
     return n;
 }
@@ -1013,8 +930,7 @@ static int Lutf8_char(lua_State *L) {
                 L, 0 <= code && code <= LU_UTF8_MAX, i, "value out of range");
         luL_addutf8char(&b, (utfint)code);
     }
-    luaL_pushresult(&b);
-    return 1;
+    return luaL_pushresult(&b), 1;
 }
 
 #define X(name)                                                 \
@@ -1052,16 +968,18 @@ static void luE_error(lua_State *L, const char *s) {
     utfint      ch;
     const char *e = luU_decode(s, &ch, 1);
     /* show the whole character, or the byte value if it is not printable */
-    if (e == NULL || ch < 0x20 || (ch >= 0x7F && ch < 0xA0))
-        luaL_error(L, "invalid escape '<\\%d>'", (unsigned char)*s);
-    lua_pushlstring(L, s, e - s);
-    luaL_error(L, "invalid escape '%s'", lua_tostring(L, -1));
+    if (e != NULL && ch >= 0x20 && (ch < 0x7F || ch >= 0xA0)) {
+        lua_pushlstring(L, s, e - s);
+        luaL_error(L, "invalid escape '%s'", lua_tostring(L, -1));
+    }
+    luaL_error(L, "invalid escape '<\\%d>'", (unsigned char)*s);
 }
 
 static void luE_parse(lua_State *L, lu_Slice *sl, int hex, utfint *pch) {
     const char *s = sl->s, *e = sl->e;
     utfint      code = 0;
     int         in_bracket = 0, closed = 0, digits = 0;
+    int         base = hex ? 16 : 10;
     if (s < e && *s == '{') ++s, in_bracket = 1;
     for (; s < e; ++s) {
         utfint ch = (unsigned char)*s;
@@ -1080,9 +998,9 @@ static void luE_parse(lua_State *L, lu_Slice *sl, int hex, utfint *pch) {
             break;
         } else
             luE_error(L, s);
-        if (code > (LU_MAXCP - ch) / (hex ? 16 : 10))
+        if (code > (LU_MAXCP - ch) / base)
             luaL_error(L, "escape value out of range");
-        code *= hex ? 16 : 10;
+        code *= base;
         code += ch;
         digits++;
     }
@@ -1126,8 +1044,7 @@ static int Lutf8_escape(lua_State *L) {
         if (ch == '%') luE_prefix(L, &sl, &ch);
         luL_addutf8char(&b, ch);
     }
-    luaL_pushresult(&b);
-    return 1;
+    return luaL_pushresult(&b), 1;
 }
 
 static int Lutf8_insert(lua_State *L) {
@@ -1149,8 +1066,7 @@ static int Lutf8_insert(lua_State *L) {
     luaL_addlstring(&b, s, first - s);
     luaL_addlstring(&b, subs, sublen);
     luaL_addlstring(&b, first, e - first);
-    luaL_pushresult(&b);
-    return 1;
+    return luaL_pushresult(&b), 1;
 }
 
 static int Lutf8_remove(lua_State *L) {
@@ -1201,13 +1117,12 @@ static int Lutf8_charpos(lua_State *L) {
 static void lu_moveback(const char *s, lua_Integer *pposi, lua_Integer *pn) {
     lua_Integer posi = *pposi, n = *pn;
     while (n < 0 && posi > 0) {
-        do {
-            posi--;
-        } while (posi > 0 && lu_iscontp(s + posi)); /* skip continuations */
+        posi--;
+        /* skip continuations */
+        while (posi > 0 && lu_iscontp(s + posi)) posi--;
         n++;
     }
-    *pposi = posi;
-    *pn = n;
+    *pposi = posi, *pn = n;
 }
 
 static void lu_moveforward(lu_Slice s, lua_Integer *pposi, lua_Integer *pn) {
@@ -1289,8 +1204,7 @@ static int Lutf8_codes(lua_State *L) {
     luaL_argcheck(L, !lu_iscontp(s), 1, "invalid UTF-8 code");
     lua_pushcfunction(L, lax ? luL_iterlax : luL_iterstrict);
     lua_pushvalue(L, 1);
-    lua_pushinteger(L, 0);
-    return 3;
+    return lua_pushinteger(L, 0), 3;
 }
 
 static int luW_opt(lua_State *L, int idx, int *pdefault) {
@@ -1304,7 +1218,7 @@ static int luW_string(lua_State *L) {
     const char *e, *s = luaL_checklstring(L, 1, &len);
     lua_Integer posi = luB_relat(luaL_optinteger(L, 2, 1), len);
     lua_Integer posj = luB_relat(luaL_optinteger(L, 3, len), len);
-    int         width = 0, ambiwidth, default_width;
+    int         ambiwidth, default_width, width = 0;
     ambiwidth = luW_opt(L, 4, &default_width);
     luaL_argcheck(
             L, 1 <= posi && --posi <= (lua_Integer)len, 2,
@@ -1321,8 +1235,7 @@ static int luW_string(lua_State *L) {
 }
 
 static int Lutf8_width(lua_State *L) {
-    int t = lua_type(L, 1);
-    int ambiwidth, default_width, w;
+    int ambiwidth, default_width, w, t = lua_type(L, 1);
     if (t != LUA_TNUMBER && t != LUA_TSTRING)
         return luL_typeerror(L, 1, "number/string");
     if (t == LUA_TSTRING) return luW_string(L);
@@ -1336,7 +1249,7 @@ static int Lutf8_widthindex(lua_State *L) {
     const char *e, *s = luaL_checklstring(L, 1, &len);
     int         chwidth, width = (int)luaL_checkinteger(L, 2);
     lua_Integer posi = luB_relat(luaL_optinteger(L, 3, 1), len);
-    lua_Integer posj = luB_relat(luaL_optinteger(L, 4, len), len), idx;
+    lua_Integer idx, posj = luB_relat(luaL_optinteger(L, 4, len), len);
     int         default_width, ambiwidth = luW_opt(L, 5, &default_width);
     luB_range(L, len, &posi, &posj);
     for (idx = 0, e = s + posj + 1, s += posi; s < e; ++idx, width -= chwidth) {
@@ -1345,9 +1258,7 @@ static int Lutf8_widthindex(lua_State *L) {
         chwidth = luW_width(ch, ambiwidth, default_width);
         if (width <= chwidth) {
             lua_pushinteger(L, idx + 1);
-            lua_pushinteger(L, width);
-            lua_pushinteger(L, chwidth);
-            return 3;
+            return lua_pushinteger(L, width), lua_pushinteger(L, chwidth), 3;
         }
     }
     return lua_pushinteger(L, idx), 1;
@@ -1378,8 +1289,7 @@ static int Lutf8_widthlimit(lua_State *L) {
         }
         lua_pushinteger(L, e - h + 1);
     }
-    lua_pushinteger(L, width);
-    return 2;
+    return lua_pushinteger(L, width), 2;
 }
 
 static int Lutf8_ncasecmp(lua_State *L) {
@@ -1405,8 +1315,7 @@ static int Lutf8_ncasecmp(lua_State *L) {
             return 1;
         }
     }
-    lua_pushinteger(L, 0);
-    return 1;
+    return lua_pushinteger(L, 0), 1;
 }
 
 /* utf8 pattern matching implement */
@@ -1419,8 +1328,7 @@ static int Lutf8_ncasecmp(lua_State *L) {
 #define LU_CAP_POSITION   (-2) /* len of a capture that is a position */
 
 typedef struct lu_MatchState {
-    int matchdepth; /* control for recursive depth (to avoid C stack overflow)
-                     */
+    int          matchdepth; /* remaining 'match' recursion depth */
     const char  *src_init;   /* init of source string */
     const char  *src_end;    /* end ('\0') of source string */
     const char  *p;          /* current pattern start */
@@ -1538,6 +1446,7 @@ static int luM_single(lu_MatchState *ms, const char *s, lu_Slice item) {
 static const char *luM_balance(
         lu_MatchState *ms, const char *s, const char **p) {
     utfint ch = 0, begin = 0, end = 0;
+    int    cont = 1;
     *p = luU_decodechecked(ms->L, *p, &begin);
     if (*p >= ms->p_end)
         luaL_error(
@@ -1546,17 +1455,14 @@ static const char *luM_balance(
                 "(missing arguments to " LU_QL("%%b") ")");
     *p = luU_decodechecked(ms->L, *p, &end);
     s = luU_decodechecked(ms->L, s, &ch);
-    if (ch != begin)
-        return NULL;
-    else {
-        int cont = 1;
-        while (s < ms->src_end) {
-            s = luU_decodechecked(ms->L, s, &ch);
-            if (ch == end) {
-                if (--cont == 0) return s;
-            } else if (ch == begin)
-                cont++;
-        }
+    if (ch != begin) return NULL;
+    while (s < ms->src_end) {
+        s = luU_decodechecked(ms->L, s, &ch);
+        if (ch == end)
+            --cont;
+        else if (ch == begin)
+            cont++;
+        if (cont == 0) return s;
     }
     return NULL; /* string ends out of balance */
 }
@@ -1612,14 +1518,11 @@ static const char *luM_endcapture(
 }
 
 static const char *luM_capture(lu_MatchState *ms, const char *s, int l) {
-    size_t len;
-    l = luM_checkcapture(ms, l);
-    len = ms->capture[l].len;
+    size_t len = ms->capture[l = luM_checkcapture(ms, l)].len;
     if ((size_t)(ms->src_end - s) >= len
         && memcmp(ms->capture[l].init, s, len) == 0)
         return s + len;
-    else
-        return NULL;
+    return NULL;
 }
 
 #define LU_OK   0    /* step finished; *ps is the result */
@@ -1650,8 +1553,8 @@ static int luM_basic(
 static int luM_escapedbalance(
         lu_MatchState *ms, const char *s, const char *p, const char **ps,
         const char **pp) {
-    s = luM_balance(ms, s, &p);
-    if (s != NULL) return (*ps = s, *pp = p), LU_INIT;
+    if ((s = luM_balance(ms, s, &p)) != NULL)
+        return (*ps = s, *pp = p), LU_INIT;
     return (*ps = NULL), LU_FAIL;
 }
 
@@ -1676,22 +1579,16 @@ static int luM_escapeddigit(
         lu_MatchState *ms, const char *s, const char *p, utfint ch,
         const char **ps, const char **pp) {
     const char *res = luM_capture(ms, s, ch);
-    if (res != NULL) {
-        *ps = res;
-        *pp = p;
-        return LU_INIT;
-    }
-    *ps = NULL;
-    return LU_FAIL;
+    if (res != NULL) return (*ps = res, *pp = p), LU_INIT;
+    return (*ps = NULL), LU_FAIL;
 }
 
 static int luM_escaped(
-        lu_MatchState *ms, const char *s, const char *p, const char *prev_p,
-        utfint ch, const char **ps, const char **pp) {
+        lu_MatchState *ms, const char *s, const char *p, utfint ch,
+        const char **ps, const char **pp) {
     if (ch == 'b') return luM_escapedbalance(ms, s, p, ps, pp);
     if (ch == 'f') return luM_escapedfrontier(ms, s, p, ps, pp);
     if (ch >= '0' && ch <= '9') return luM_escapeddigit(ms, s, p, ch, ps, pp);
-    *pp = prev_p;
     return LU_DFLT;
 }
 
@@ -1737,14 +1634,15 @@ static int luM_step(
     case '(':
     case ')':
     case '$':
-        r = luM_basic(ms, s, p, ch, ps);
-        if (r == LU_DFLT) return luM_default(ms, s, p, ps, pp);
+        /* LU_DFLT is resolved here, so callers never see it */
+        if ((r = luM_basic(ms, s, p, ch, ps)) == LU_DFLT)
+            return luM_default(ms, s, p, ps, pp);
         return r;
     case LU_ESC:
         prev_p = p;
         p = luU_decodechecked(ms->L, p + 1, &esc_ch);
-        r = luM_escaped(ms, s, p, prev_p, esc_ch, ps, pp);
-        if (r == LU_DFLT) return luM_default(ms, s, prev_p, ps, pp);
+        if ((r = luM_escaped(ms, s, p, esc_ch, ps, pp)) == LU_DFLT)
+            return luM_default(ms, s, prev_p, ps, pp);
         return r;
     default: return luM_default(ms, s, p, ps, pp);
     }
@@ -1761,8 +1659,7 @@ init:                     /* using goto's to optimize tail recursion */
         if (r == LU_INIT) goto init;
         if (r == LU_FAIL) s = NULL;
     }
-    ms->matchdepth++;
-    return s;
+    return ms->matchdepth++, s;
 }
 
 static const char *luM_memfind(lu_Slice s1, lu_Slice s2) {
@@ -1786,39 +1683,34 @@ static int luM_getindex(const char *p, lu_Slice s) {
     return s.s == p ? idx : idx - 1;
 }
 
-static void luM_pushone(lu_MatchState *ms, int i, lu_Slice s) {
+static int luM_pushone(lu_MatchState *ms, int i, lu_Slice s) {
+    ptrdiff_t l;
+    int       idx;
     if (i >= ms->level) {
-        if (i == 0)                                 /* ms->level == 0, too */
-            lua_pushlstring(ms->L, s.s, s.e - s.s); /* add whole match */
-        else
-            luaL_error(ms->L, "invalid capture index");
-    } else {
-        ptrdiff_t l = ms->capture[i].len;
-        if (l == LU_CAP_UNFINISHED) luaL_error(ms->L, "unfinished capture");
-        if (l == LU_CAP_POSITION) {
-            int idx = luM_getindex(
-                    ms->capture[i].init,
-                    lu_newslice(ms->src_init, ms->src_end - ms->src_init));
-            lua_pushinteger(ms->L, idx + 1);
-        } else
-            lua_pushlstring(ms->L, ms->capture[i].init, l);
+        if (i == 0) return lua_pushlstring(ms->L, s.s, s.e - s.s), 1;
+        return luaL_error(ms->L, "invalid capture index");
     }
+    l = ms->capture[i].len;
+    if (l == LU_CAP_UNFINISHED) luaL_error(ms->L, "unfinished capture");
+    if (l != LU_CAP_POSITION)
+        return lua_pushlstring(ms->L, ms->capture[i].init, l), 1;
+    idx = luM_getindex(
+            ms->capture[i].init,
+            lu_newslice(ms->src_init, ms->src_end - ms->src_init));
+    return lua_pushinteger(ms->L, idx + 1), 1;
 }
 
 static int luM_pushcaptures(lu_MatchState *ms, lu_Slice s) {
-    int i;
-    int nlevels = (ms->level == 0 && s.s) ? 1 : ms->level;
+    int i, nlevels = (ms->level == 0 && s.s) ? 1 : ms->level;
     luaL_checkstack(ms->L, nlevels, "too many captures");
     for (i = 0; i < nlevels; i++) luM_pushone(ms, i, s);
     return nlevels; /* number of strings pushed */
 }
 
-/* check whether pattern has no special characters */
-static int luM_nospecials(const char *p, const char *ep) {
-    while (p < ep) {
+static int luM_nospecials(lu_Slice pat) {
+    const char *p = pat.s, *ep = pat.e;
+    for (; p < ep; p += strlen(p) + 1) /* may have more after \0 */
         if (strpbrk(p, LU_SPECIALS)) return 0;
-        p += strlen(p) + 1; /* may have more after \0 */
-    }
     return 1; /* no special chars found */
 }
 
@@ -1897,7 +1789,7 @@ static int luM_find(lua_State *L, int find) {
     ms.p = p;
     ms.p_end = ep;
     /* explicit request or no special characters? */
-    if (find && (lua_toboolean(L, 4) || luM_nospecials(p, ep)))
+    if (find && (lua_toboolean(L, 4) || luM_nospecials(pl)))
         n = luM_findplain(&ms, lu_newslice(init, es - init), idx);
     else
         n = luM_findpattern(&ms, lu_newslice(init, es - init), idx, find);
@@ -1918,9 +1810,8 @@ static int luM_gmatch(lua_State *L) {
     const char   *src;
     ms.L = L;
     ms.matchdepth = LU_MAXCCALLS;
-    ms.src_init = s;
-    ms.src_end = es;
-    ms.p_end = ep;
+    ms.src_init = s, ms.src_end = es;
+    ms.p = p, ms.p_end = ep;
     for (src = s + pos; src <= es;) {
         const char *e;
         ms.level = 0;
@@ -1932,7 +1823,7 @@ static int luM_gmatch(lua_State *L) {
             lua_replace(L, lua_upvalueindex(4));
             return luM_pushcaptures(&ms, lu_newslice(src, e - src));
         }
-        if (src == es) break;
+        if (src == es) return 0;
         src = luU_next(src, es);
     }
     return 0; /* not found */
@@ -1993,7 +1884,8 @@ static int luM_addvalue(lu_MatchState *ms, luaL_Buffer *b, lu_Slice s, int tr) {
     if (!lua_toboolean(L, -1)) { /* nil or false? */
         lua_pop(L, 1);
         return luaL_addlstring(b, s.s, s.e - s.s), 0; /* keep original text */
-    } else if (!lua_isstring(L, -1))
+    }
+    if (!lua_isstring(L, -1))
         return luaL_error(
                 L, "invalid replacement value (a %s)", luaL_typename(L, -1));
     return luaL_addvalue(b), 1; /* add result to accumulator */
@@ -2007,20 +1899,18 @@ static int luM_onematch(lu_MatchState *ms, luaL_Buffer *b, lu_Slice *src) {
     lua_Integer *pn = ms->pn;
     ms->level = 0;
     assert(ms->matchdepth == LU_MAXCCALLS);
-    e = luM_match(ms, s, p);
-    if (e && e != ms->lastmatch) {
+    if ((e = luM_match(ms, s, p)) != NULL && e != ms->lastmatch) {
         (*pn)++;
-        ms->changed = luM_addvalue(ms, b, lu_newslice(s, e - s), tr)
-                   || ms->changed;
-        src->s = e;
+        ms->changed |= luM_addvalue(ms, b, lu_newslice(s, e - s), tr);
         ms->lastmatch = e;
-    } else if (s < es) {
+        return (src->s = e), 1;
+    }
+    if (s < es) {
         s = luU_decodechecked(ms->L, s, &ch);
         luL_addutf8char(b, ch);
-        src->s = s;
-    } else
-        return 0;
-    return 1;
+        return (src->s = s), 1;
+    }
+    return 0;
 }
 
 static int Lutf8_gsub(lua_State *L) {
@@ -2043,10 +1933,8 @@ static int Lutf8_gsub(lua_State *L) {
     if (anchor) p++; /* skip anchor character */
     ms.L = L;
     ms.matchdepth = LU_MAXCCALLS;
-    ms.src_init = s;
-    ms.src_end = es;
-    ms.p = p;
-    ms.p_end = ep;
+    ms.src_init = s, ms.src_end = es;
+    ms.p = p, ms.p_end = ep;
     ms.tr = tr;
     ms.pn = &n;
     ms.lastmatch = NULL;
@@ -2061,8 +1949,7 @@ static int Lutf8_gsub(lua_State *L) {
         luaL_addlstring(&b, sl.s, es - sl.s);
         luaL_pushresult(&b);
     }
-    lua_pushinteger(L, n); /* number of substitutions */
-    return 2;
+    return lua_pushinteger(L, n), 2; /* number of substitutions */
 }
 
 static int Lutf8_isvalid(lua_State *L) {
@@ -2074,16 +1961,15 @@ static int Lutf8_isvalid(lua_State *L) {
 
 static int Lutf8_invalidoffset(lua_State *L) {
     lu_Slice    sl = lu_checkslice(L, 1);
-    const char *s = sl.s, *e = sl.e;
-    const char *orig_s = s;
+    const char *invalid, *s = sl.s, *e = sl.e, *orig_s = s;
     lua_Integer offset = luaL_optinteger(L, 2, 0);
     if (offset > 1) {
         offset -= 1;
         if ((s += offset) >= e) return lua_pushnil(L), 1;
     } else if (offset < 0 && s - e < offset)
         s = e + offset;
-    const char *invalid = luU_invalidoffset(lu_newslice(s, e - s));
-    if (invalid == NULL) return lua_pushnil(L), 1;
+    if ((invalid = luU_invalidoffset(lu_newslice(s, e - s))) == NULL)
+        return lua_pushnil(L), 1;
     return lua_pushinteger(L, invalid - orig_s + 1), 1;
 }
 
@@ -2100,7 +1986,7 @@ static int luU_cleanreplace(lua_State *L, lu_Slice s, lu_Slice r) {
     const char *e = s.e;
     luaL_Buffer buff;
     luaL_buffinit(L, &buff);
-    while (1) {
+    for (;;) {
         /* Invariant: 's' points to first GOOD byte not in output buffer,
          * 'invalid' points to first BAD byte after that */
         luaL_addlstring(&buff, s.s, invalid - s.s);
@@ -2169,6 +2055,7 @@ static int Lutf8_normalize_nfc(lua_State *L) {
     utfint      starter = 0;
     int         prevcc = 0;
     luaL_Buffer buff;
+    lu_NFC      ctx;
 
     /* First scan to see if we can find any problems... if not, we may just
      * return the input string unchanged */
@@ -2179,7 +2066,8 @@ static int Lutf8_normalize_nfc(lua_State *L) {
     lua_settop(L, 1), lua_pushnil(L); /* slot 2 for luV_grow */
     luaL_buffinit(L, &buff);
     luaL_addlstring(&buff, s, scan.s - s);
-    luN_fromstring(L, &buff, lu_newslice(scan.s, e - scan.s));
+    luN_init(&ctx, L, &buff, lu_newslice(scan.s, e - scan.s));
+    luN_run(&ctx);
     return luaL_pushresult(&buff), lua_pushboolean(L, 0), 2;
 }
 
@@ -2239,9 +2127,7 @@ static int luG_indic(lu_GraphemeCtx *ctx) {
             saw_linker = 1;
         } else if (indic_type == INDIC_CONSONANT) {
             if (!saw_linker) break;
-            ctx->p = probe;
-            ctx->ch = probed_ch;
-            return GS_CONTINUE;
+            return (ctx->p = probe, ctx->ch = probed_ch), GS_CONTINUE;
         }
         if (probe >= ctx->e) break;
         probe = luU_decodechecked(ctx->L, probe, &probed_ch);
@@ -2272,8 +2158,7 @@ static void luG_extendscan(lu_GraphemeCtx *ctx) {
 }
 
 static int luG_hangul(lu_GraphemeCtx *ctx) {
-    int hangul1 = luG_hangultype(ctx->ch);
-    int hangul2;
+    int hangul2, hangul1 = luG_hangultype(ctx->ch);
     if (!hangul1) return GS_NO;
     hangul2 = luG_hangultype(ctx->next_ch);
     if (!hangul2) return GS_NO;
@@ -2302,7 +2187,7 @@ static int luG_extend(lu_GraphemeCtx *ctx) {
 
 static void luG_next(lu_GraphemeCtx *ctx) {
     int r;
-    while (1) {
+    for (;;) {
         ctx->next_p = luU_decodechecked(ctx->L, ctx->p, &ctx->next_ch);
         r = luG_ctrl(ctx);
         if (!r) r = luG_zwj(ctx);
@@ -2340,8 +2225,7 @@ static int Lutf8_grapheme_indices(lua_State *L) {
     luaL_argcheck(L, start >= 1, 2, "out of range");
     luaL_argcheck(L, end <= (lua_Integer)len, 3, "out of range");
     lua_settop(L, 1);
-    lua_pushinteger(L, start);
-    lua_pushinteger(L, end);
+    lua_pushinteger(L, start), lua_pushinteger(L, end);
     return lua_pushcclosure(L, luG_iter, 3), 1;
 }
 
