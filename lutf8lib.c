@@ -1314,8 +1314,10 @@ static int Lutf8_next(lua_State *L) {
 static int lu_iteraux(lua_State *L, int strict) {
     lu_Slice    sl = lu_checkslice(L, 1);
     const char *s = sl.s, *e = sl.e;
-    int         n = (int)lua_tointeger(L, 2);
-    const char *p = n <= 0 ? s : luU_next(s + n - 1, e);
+    lua_Integer n = lua_tointeger(L, 2);
+    const char *p;
+    if (n < 0 || n >= e - s) return 0; /* no more codepoints */
+    p = n == 0 ? s : luU_next(s + n - 1, e);
     if (p < e) {
         utfint code = 0;
         luU_decodechecked(L, p, &code);

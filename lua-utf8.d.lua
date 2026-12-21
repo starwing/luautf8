@@ -32,12 +32,13 @@ function utf8.offset(s, n, i) end
 --- @return integer ...
 function utf8.codepoint(s, i, j, lax) end
 
---- Returns an iterator over the UTF-8 characters of s. When lax is true,
---- invalid code points such as surrogates are returned instead of raising an
---- error; malformed byte sequences always raise.
+--- Returns an iterator over the UTF-8 characters of s, giving the byte
+--- position and code point of each. When lax is true, invalid code points
+--- such as surrogates are returned instead of raising an error; malformed
+--- byte sequences always raise.
 --- @param s string
 --- @param lax? boolean
---- @return fun(): integer, integer
+--- @return fun(s: string, i: integer): integer?, integer?
 function utf8.codes(s, lax) end
 
 -- ==================== string module compatibility ====================
