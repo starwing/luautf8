@@ -1319,9 +1319,9 @@ static int lu_iteraux(lua_State *L, int strict) {
     if (n < 0 || n >= e - s) return 0; /* no more codepoints */
     p = n == 0 ? s : luU_next(s + n - 1, e);
     if (p < e) {
-        utfint code = 0;
-        luU_decodechecked(L, p, &code);
-        if (strict && luU_invalidcp(code))
+        utfint      code = 0;
+        const char *next = luU_decodechecked(L, p, &code);
+        if ((strict && luU_invalidcp(code)) || lu_iscontp(next))
             return luaL_error(L, "invalid UTF-8 code");
         return lua_pushinteger(L, p - s + 1), lua_pushinteger(L, code), 2;
     }

@@ -359,6 +359,12 @@ do
    end
    assert(f(str, 0) == 1 and f(str, 3) == 4)
 end
+-- stray continuation bytes after a character are invalid, also with lax
+for _, bad in ipairs { "a\128b", "a\195\169\169b", "\228\184\173\128\128x", "ab\191" } do
+   for _, lax in ipairs { false, true } do
+      assert_error(function() for _ in utf8.codes(bad, lax) do end end, "invalid UTF%-8 code")
+   end
+end
 assert_fail(function()
    for p, c in utf8.codes(E "%xD800") do
       assert(result[p] == c)
