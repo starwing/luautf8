@@ -761,11 +761,11 @@ static int luT_isalnum(utfint ch) {
     return 0;
 }
 
-static int luW_width(utfint ch, int ambiwidth, int default_width) {
-    if (luT_in(unprintable_table, ch)) return default_width;
-    if (luT_in(compose_table, ch)) return default_width;
+static lua_Integer luW_width(utfint ch, lua_Integer ambi, lua_Integer def) {
+    if (luT_in(unprintable_table, ch)) return def;
+    if (luT_in(compose_table, ch)) return def;
     if (luT_in(doublewidth_table, ch)) return 2;
-    if (luT_in(ambiwidth_table, ch)) return ambiwidth;
+    if (luT_in(ambiwidth_table, ch)) return ambi;
     return 1;
 }
 
@@ -1212,10 +1212,10 @@ static int Lutf8_codes(lua_State *L) {
     return lua_pushinteger(L, 0), 3;
 }
 
-static int luW_opt(lua_State *L, int idx, int *pdefault) {
-    int ambiwidth = (int)luaL_optinteger(L, idx, 1);
-    if (pdefault != NULL) *pdefault = (int)luaL_optinteger(L, idx + 1, 0);
-    return ambiwidth;
+static lua_Integer luW_opt(lua_State *L, int idx, lua_Integer *pdef) {
+    lua_Integer ambi = luaL_optinteger(L, idx, 1);
+    if (pdef != NULL) *pdef = luaL_optinteger(L, idx + 1, 0);
+    return ambi;
 }
 
 static int luW_string(lua_State *L) {
@@ -1223,8 +1223,8 @@ static int luW_string(lua_State *L) {
     const char *e, *s = luaL_checklstring(L, 1, &len);
     lua_Integer posi = luB_relat(luaL_optinteger(L, 2, 1), len);
     lua_Integer posj = luB_relat(luaL_optinteger(L, 3, len), len);
-    int         ambiwidth, default_width, width = 0;
-    ambiwidth = luW_opt(L, 4, &default_width);
+    lua_Integer ambi, def, width = 0;
+    ambi = luW_opt(L, 4, &def);
     luaL_argcheck(
             L, 1 <= posi && --posi <= (lua_Integer)len, 2,
             "initial position out of bounds");
@@ -1234,33 +1234,34 @@ static int luW_string(lua_State *L) {
     while (s < e) {
         utfint ch = 0;
         s = luU_decodechecked(L, s, &ch);
-        width += luW_width(ch, ambiwidth, default_width);
+        width += luW_width(ch, ambi, def);
     }
-    return lua_pushinteger(L, (lua_Integer)width), 1;
+    return lua_pushinteger(L, width), 1;
 }
 
 static int Lutf8_width(lua_State *L) {
-    int ambiwidth, default_width, w, t = lua_type(L, 1);
+    lua_Integer ambi, def, w;
+    int         t = lua_type(L, 1);
     if (t != LUA_TNUMBER && t != LUA_TSTRING)
         return luL_typeerror(L, 1, "number/string");
     if (t == LUA_TSTRING) return luW_string(L);
-    ambiwidth = luW_opt(L, 2, &default_width);
-    w = luW_width((utfint)lua_tointeger(L, 1), ambiwidth, default_width);
+    ambi = luW_opt(L, 2, &def);
+    w = luW_width((utfint)lua_tointeger(L, 1), ambi, def);
     return lua_pushinteger(L, w), 1;
 }
 
 static int Lutf8_widthindex(lua_State *L) {
     size_t      len;
     const char *e, *s = luaL_checklstring(L, 1, &len);
-    int         chwidth, width = (int)luaL_checkinteger(L, 2);
+    lua_Integer chwidth, width = luaL_checkinteger(L, 2);
     lua_Integer posi = luB_relat(luaL_optinteger(L, 3, 1), len);
     lua_Integer idx, posj = luB_relat(luaL_optinteger(L, 4, len), len);
-    int         default_width, ambiwidth = luW_opt(L, 5, &default_width);
+    lua_Integer def, ambi = luW_opt(L, 5, &def);
     luB_range(L, len, &posi, &posj);
     for (idx = 0, e = s + posj + 1, s += posi; s < e; ++idx, width -= chwidth) {
         utfint ch = 0;
         s = luU_decodechecked(L, s, &ch);
-        chwidth = luW_width(ch, ambiwidth, default_width);
+        chwidth = luW_width(ch, ambi, def);
         if (width <= chwidth) {
             lua_pushinteger(L, idx + 1);
             return lua_pushinteger(L, width), lua_pushinteger(L, chwidth), 3;
@@ -1275,21 +1276,21 @@ static int Lutf8_widthlimit(lua_State *L) {
     lua_Integer width = luaL_checkinteger(L, 2);
     lua_Integer posi = luB_relat(luaL_optinteger(L, 3, 1), len);
     lua_Integer posj = luB_relat(luaL_optinteger(L, 4, len), len);
-    int    chwidth, default_width, ambiwidth = luW_opt(L, 5, &default_width);
-    utfint ch;
+    lua_Integer chwidth, def, ambi = luW_opt(L, 5, &def);
+    utfint      ch;
     luB_range(L, len, &posi, &posj);
     s = h + posi, e = h + posj + 1;
     if (width >= 0) {
         for (; s < e && width != 0; s = n, width -= chwidth) {
             n = luU_decodechecked(L, s, &ch);
-            chwidth = luW_width(ch, ambiwidth, default_width);
+            chwidth = luW_width(ch, ambi, def);
             if (width < chwidth) break;
         }
         lua_pushinteger(L, s - h);
     } else {
         for (; s < e && width != 0; e = n, width += chwidth) {
             luU_decodechecked(L, n = luU_prev(s, e), &ch);
-            chwidth = luW_width(ch, ambiwidth, default_width);
+            chwidth = luW_width(ch, ambi, def);
             if (-width < chwidth) break;
         }
         lua_pushinteger(L, e - h + 1);
