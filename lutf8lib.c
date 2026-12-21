@@ -1064,7 +1064,7 @@ static int Lutf8_char(lua_State *L) {
             lua_pushinteger(L, lu_to##name((utfint)code));                \
         } else if (t == LUA_TSTRING) {                                    \
             luaL_Buffer b;                                                \
-            lu_Slice    sl = lu_toslice(L, 1);                            \
+            lu_Slice    sl = lu_checkslice(L, 1);                         \
             const char *s = sl.s, *e = sl.e;                              \
             luaL_buffinit(L, &b);                                         \
             while (s < e) {                                               \
