@@ -633,6 +633,12 @@ do
    assert(utf8.width(s, 1, #s, 2, 1) == 4 and utf8.width(s, 1, #s, 1, 1) == 3)
 end
 
+-- widthindex counts characters from byte position i, and returns only idx
+-- when the string is narrower than width
+assert(utf8.widthindex("你好world", 3, 4) == 2)
+assert(utf8.widthindex("abcdef", 10) == 6 and select('#', utf8.widthindex("abcdef", 10)) == 1)
+assert(select('#', utf8.widthindex("abcdef", 6)) == 3)
+
 -- code point arguments of utf8.width must be integers from 0 to 0x10FFFF
 -- (Lua 5.1 and 5.2 truncate fractions)
 for _, bad in ipairs { -1, 0x110000, 2 ^ 32 + 0x4E2D, math.type and 0x4E2D + 0.5 or -2 } do
