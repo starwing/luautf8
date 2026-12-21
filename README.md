@@ -223,7 +223,7 @@ local result = utf8.remove("你好world", 2, 3)
 
 ### `utf8.width(s [, i [, j [, ambiwidth [, default]]]]) --> width`
 
-Calculates the display width of UTF-8 string `s` (or a substring from byte position `i` to `j`). The default for `i` is 1 and for `j` is `#s`. If `s` is a number, it is treated as a code point and the width of that code point is returned.
+Calculates the display width of UTF-8 string `s` (or a substring from byte position `i` to `j`). The default for `i` is 1 and for `j` is `#s`. If `s` is a number, it is treated as a code point (an integer from 0 to 0x10FFFF) and the width of that code point is returned.
 
 If `ambiwidth` is given, characters with ambiguous width (East Asian Ambiguous) will be treated as having width `ambiwidth` (1 or 2). The default for `ambiwidth` is 1.
 

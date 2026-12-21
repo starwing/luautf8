@@ -613,6 +613,13 @@ do
    check("a%x{4E2D}%x{301}", -2, "%x{4E2D}%x{301}", 0)
 end
 
+-- code point arguments of utf8.width must be integers from 0 to 0x10FFFF
+-- (Lua 5.1 and 5.2 truncate fractions)
+for _, bad in ipairs { -1, 0x110000, 2 ^ 32 + 0x4E2D, math.type and 0x4E2D + 0.5 or -2 } do
+   assert(not pcall(utf8.width, bad))
+end
+assert(utf8.width(0x10FFFF) == 1 and utf8.width(0x4E2D) == 2)
+
 -- the most negative limit keeps the whole string
 if math.mininteger then
    local pos, remain = utf8.widthlimit("你好", math.mininteger)

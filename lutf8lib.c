@@ -1237,13 +1237,15 @@ static int luW_string(lua_State *L) {
 }
 
 static int Lutf8_width(lua_State *L) {
-    lua_Integer ambi, def, w;
+    lua_Integer code, ambi, def, w;
     int         t = lua_type(L, 1);
     if (t != LUA_TNUMBER && t != LUA_TSTRING)
         return luL_typeerror(L, 1, "number/string");
     if (t == LUA_TSTRING) return luW_string(L);
+    code = luaL_checkinteger(L, 1);
+    luaL_argcheck(L, 0 <= code && code <= LU_MAXCP, 1, "value out of range");
     ambi = luW_opt(L, 2, &def);
-    w = luW_width((utfint)lua_tointeger(L, 1), ambi, def);
+    w = luW_width((utfint)code, ambi, def);
     return lua_pushinteger(L, w), 1;
 }
 
