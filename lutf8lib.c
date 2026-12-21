@@ -1332,8 +1332,9 @@ static int luL_iterstrict(lua_State *L) { return lu_iteraux(L, 1); }
 static int luL_iterlax(lua_State *L) { return lu_iteraux(L, 0); }
 
 static int Lutf8_codes(lua_State *L) {
-    int lax = lua_toboolean(L, 2);
-    luaL_checkstring(L, 1);
+    int         lax = lua_toboolean(L, 2);
+    const char *s = luaL_checkstring(L, 1);
+    luaL_argcheck(L, !lu_iscontp(s), 1, "invalid UTF-8 code");
     lua_pushcfunction(L, lax ? luL_iterlax : luL_iterstrict);
     lua_pushvalue(L, 1);
     lua_pushinteger(L, 0);
