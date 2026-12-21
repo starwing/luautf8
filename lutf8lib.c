@@ -1061,31 +1061,31 @@ static int Lutf8_char(lua_State *L) {
     return 1;
 }
 
-#define X(name)                                                           \
-    static int Lutf8_##name(lua_State *L) {                               \
-        int t = lua_type(L, 1);                                           \
-        if (t == LUA_TNUMBER) {                                           \
-            lua_Integer code = luaL_checkinteger(L, 1);                   \
-            luaL_argcheck(                                                \
-                    L, 0 <= code && code <= LU_MAXCP, 1,                  \
-                    "value out of range");                                \
-            lua_pushinteger(L, lu_to##name((utfint)code));                \
-        } else if (t == LUA_TSTRING) {                                    \
-            luaL_Buffer b;                                                \
-            lu_Slice    sl = lu_checkslice(L, 1);                         \
-            const char *s = sl.s, *e = sl.e;                              \
-            luaL_buffinit(L, &b);                                         \
-            while (s < e) {                                               \
-                utfint ch = 0;                                            \
-                s = luU_decodechecked(L, s, &ch);                         \
-                if (luU_invalidcp(ch))                                    \
-                    return luaL_error(L, "invalid UTF-8 code");           \
-                luL_addutf8char(&b, lu_to##name(ch));                     \
-            }                                                             \
-            luaL_pushresult(&b);                                          \
-        } else                                                            \
-            return luL_typeerror(L, 1, "number/string");                  \
-        return 1;                                                         \
+#define X(name)                                                 \
+    static int Lutf8_##name(lua_State *L) {                     \
+        int t = lua_type(L, 1);                                 \
+        if (t == LUA_TNUMBER) {                                 \
+            lua_Integer code = luaL_checkinteger(L, 1);         \
+            luaL_argcheck(                                      \
+                    L, 0 <= code && code <= LU_MAXCP, 1,        \
+                    "value out of range");                      \
+            lua_pushinteger(L, lu_to##name((utfint)code));      \
+        } else if (t == LUA_TSTRING) {                          \
+            luaL_Buffer b;                                      \
+            lu_Slice    sl = lu_checkslice(L, 1);               \
+            const char *s = sl.s, *e = sl.e;                    \
+            luaL_buffinit(L, &b);                               \
+            while (s < e) {                                     \
+                utfint ch = 0;                                  \
+                s = luU_decodechecked(L, s, &ch);               \
+                if (luU_invalidcp(ch))                          \
+                    return luaL_error(L, "invalid UTF-8 code"); \
+                luL_addutf8char(&b, lu_to##name(ch));           \
+            }                                                   \
+            luaL_pushresult(&b);                                \
+        } else                                                  \
+            return luL_typeerror(L, 1, "number/string");        \
+        return 1;                                               \
     }
 lu_converters(X)
 #undef X
@@ -1150,9 +1150,7 @@ static void luE_prefix(lua_State *L, lu_Slice *sl, utfint *ch) {
     case 'x':
     case 'X': hex = 1; /* FALLTHROUGH */
     case 'u':
-    case 'U':
-        ++s;
-        break;
+    case 'U': ++s; break;
     default:
         s = luU_decodechecked(L, s, ch);
         sl->s = s;
