@@ -1855,7 +1855,7 @@ static void luM_adds(lu_MatchState *ms, luaL_Buffer *b, lu_Slice s) {
             luL_addutf8char(b, ch);
         else {
             news = luU_decodechecked(ms->L, news, &ch); /* skip ESC */
-            if (!luT_isdigit(ch)) {
+            if (ch < '0' || ch > '9') {
                 if (ch != LU_ESC)
                     luaL_error(
                             ms->L,
