@@ -12,6 +12,7 @@
 
 #include "unicode/ucnv.h"
 #include "unicode/unorm2.h"
+#include "icu-common.h"
 
 lua_State *L;
 
@@ -67,6 +68,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 	 * ICU won't even allow us to check whether the string is NFC unless it's valid UTF-8 */
 	bool valid_utf8 = php_mbstring_check_utf8((unsigned char*)Data, Size);
 
+	bool compare = false; /* whether to compare with ICU */
 	UChar *ubuff = NULL;
 	int32_t usize = 0;
 	UConverter *icu_converter = NULL;
@@ -79,6 +81,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 			assert(0);
 		}
 		usize = icu_to_uchar(icu_converter, &ubuff, (const char*)Data, Size);
+		compare = icu_knows_all(ubuff, usize);
 	}
 
 	lua_getglobal(L, "utf8");
@@ -99,7 +102,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 		 * is valid UTF-8 or not */
 		assert(!was_nfc || valid_utf8);
 
-		if (valid_utf8) {
+		if (compare) {
 			UErrorCode errcode = U_ZERO_ERROR;
 			const UNormalizer2 *norm = unorm2_getNFCInstance(&errcode);
 			assert(!U_FAILURE(errcode));
@@ -133,7 +136,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 
 		assert(valid_utf8 || !was_already_nfc);
 
-		if (valid_utf8) {
+		if (compare) {
 			UErrorCode errcode = U_ZERO_ERROR;
 			const UNormalizer2 *norm = unorm2_getNFCInstance(&errcode);
 			assert(!U_FAILURE(errcode));

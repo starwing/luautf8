@@ -20,8 +20,8 @@ fuzz-clean: fuzz-clean.c common.h
 fuzz-invalid: fuzz-invalid.c common.h
 	clang -g -fsanitize=address,fuzzer,undefined $$(pkg-config --cflags $(LUA)) fuzz-invalid.c $$(pkg-config --libs $(LUA)) -lm -o fuzz-invalid
 
-fuzz-normalize: fuzz-normalize.c common.h
+fuzz-normalize: fuzz-normalize.c common.h icu-common.h
 	clang -g -fsanitize=address,fuzzer,undefined $$(pkg-config --cflags $(LUA)) fuzz-normalize.c $$(pkg-config --libs $(LUA)) -licuuc -lm -o fuzz-normalize
 
-fuzz-grapheme: fuzz-grapheme.c common.h
+fuzz-grapheme: fuzz-grapheme.c common.h icu-common.h
 	clang -g -fsanitize=address,fuzzer,undefined $$(pkg-config --cflags $(LUA)) fuzz-grapheme.c $$(pkg-config --libs $(LUA)) -licuuc -lm -o fuzz-grapheme
