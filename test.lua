@@ -139,6 +139,13 @@ assert(utf8.insert("abcdef", 6, "...") == "abcde...f")
 assert(utf8.insert("abcdef", 7, "...") == "abcdef...")
 assert(utf8.insert("abcdef", 3, "...") == "ab...cdef")
 assert(utf8.insert("abcdef", -3, "...") == "abc...def")
+-- with three arguments the second is n, also as a numeric string
+assert(utf8.insert("abcdef", "3", "...") == "ab...cdef")
+assert(utf8.insert("abcdef", "0", "...") == "abcdef...")
+assert_error(function() utf8.insert("abcdef", "x", "...") end, "number expected")
+if math.type then
+   assert_error(function() utf8.insert("abcdef", 1.5, "...") end, "integer representation")
+end
 assert(utf8.remove("abcdef", 3, 3) == "abdef")
 assert(utf8.remove("abcdef", 3, 4) == "abef")
 assert(utf8.remove("abcdef", 4, 3) == "abcdef")
