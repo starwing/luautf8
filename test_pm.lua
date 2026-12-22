@@ -368,6 +368,10 @@ do
   assert(select(2, count("一 22 三 44", "%d+", 3)) == 66)
   local i, j = utf8.find("中国abc", "abc") -- the README example
   assert(i == 3 and j == 5 and utf8.match("中国abc", "()b") == 4)
+  -- the classes of the README, in Lua 5.1 syntax
+  assert(utf8.find("中", "%a") and utf8.find("\217\160", "%d"))
+  assert(utf8.find("\194\160", "%s") and utf8.find("e\204\129", "%t") == 2)
+  assert(not utf8.find("t", "%t") and utf8.find("e\204\129", "%T+") == 1)
   assert(select(2, count("一 22 三 44", "%d+", -2)) == 44)
   assert(count("一二", ".", -10) == 2 and count("一二", ".", 0) == 2)
   assert(count("一二", "", 3) == 1 and count("一二", "", 4) == 0)
