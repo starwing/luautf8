@@ -1332,9 +1332,9 @@ static int Lutf8_ncasecmp(lua_State *L) {
 typedef struct lu_MatchState {
     int          matchdepth; /* remaining 'match' recursion depth */
     const char  *src_init;   /* init of source string */
-    const char  *src_end;    /* end ('\0') of source string */
+    const char  *src_end;    /* end of source string */
     const char  *p;          /* current pattern start */
-    const char  *p_end;      /* end ('\0') of pattern */
+    const char  *p_end;      /* end of pattern */
     int          tr;         /* replacement type for gsub */
     lua_Integer *pn;         /* substitution counter for gsub */
     const char  *lastmatch;  /* end of last match in gsub */
@@ -1472,9 +1472,9 @@ static const char *luM_balance(
 static const char *luM_maxexpand(
         lu_MatchState *ms, const char *s, const char *p, const char *ep) {
     lu_Slice    item = lu_newslice(p, ep - p);
-    const char *m = s; /* matched end of single match p */
+    const char *m = s; /* end of the repetitions of item */
     while (luM_single(ms, m, item)) m = luU_next(m, ms->src_end);
-    /* keeps trying to match with the maximum repetitions */
+    /* try the rest of the pattern, from the most repetitions down */
     while (s <= m) {
         const char *res = luM_match(ms, m, ep + 1);
         if (res) return res;
