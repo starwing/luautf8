@@ -579,9 +579,17 @@ do
    pos, remain = utf8.widthlimit("abc你好", 1, 4)
    assert(pos == 3 and remain == 1) -- Partial char at limit
 
-   -- Out of bounds tests
-   assert_fail(function() utf8.widthlimit("abc", 0, 10, 5) end, "bad argument")
-   assert_fail(function() utf8.widthlimit("abc", 0, 5, 2, 1) end, "bad argument")
+   -- Out of bounds tests: i and j are arguments 3 and 4
+   assert_error(function() utf8.widthlimit("abc", 0, 10, 5) end, "bad argument #3 ")
+   assert_error(function() utf8.widthlimit("abc", 0, 1, 5) end, "bad argument #4 ")
+   assert_error(function() utf8.widthindex("abc", 0, 10) end, "bad argument #3 ")
+   assert_error(function() utf8.widthindex("abc", 0, 1, 5) end, "bad argument #4 ")
+   assert_error(function() utf8.len("abc", 5) end, "bad argument #2 ")
+   assert_error(function() utf8.len("abc", 1, 5) end, "bad argument #3 ")
+   assert_error(function() utf8.width("abc", 5) end, "bad argument #2 ")
+   assert_error(function() utf8.width("abc", 1, 4) end, "bad argument #3 ")
+   assert(utf8.len("abc", 4) == 0 and utf8.width("abc", 3, 1) == 0)
+   assert(utf8.width("hello", -3) == 3 and utf8.len("abc", -2, -1) == 2)
 end
 
 -- zero-width characters stay with the character before them
