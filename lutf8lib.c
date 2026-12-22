@@ -1832,11 +1832,16 @@ static int luM_gmatch(lua_State *L) {
 }
 
 static int Lutf8_gmatch(lua_State *L) {
-    luaL_checkstring(L, 1);
+    lu_Slice    sl = lu_checkslice(L, 1);
+    lua_Integer idx;
+    const char *init;
     luaL_checkstring(L, 2);
+    idx = luaL_optinteger(L, 3, 1);
+    init = luU_relat(sl, idx ? idx : 1);
+    if (init == NULL) init = idx > 0 ? sl.e + 1 : sl.s; /* outside s */
     lua_settop(L, 2);
-    lua_pushinteger(L, 0);  /* current position */
-    lua_pushinteger(L, -1); /* last match end */
+    lua_pushinteger(L, init - sl.s); /* current position */
+    lua_pushinteger(L, -1);          /* last match end */
     return lua_pushcclosure(L, luM_gmatch, 4), 1;
 }
 

@@ -352,6 +352,23 @@ do
     assert(k + 1 == v + 0); a = a + 1
   end
   assert(a == 3)
+
+  -- init parameter, as in Lua 5.4; it is a character index
+  local function count(s, p, init)
+    local n, sum = 0, 0
+    for k in utf8.gmatch(s, p, init) do
+      n = n + 1; sum = sum + (tonumber(k) or 0)
+    end
+    return n, sum
+  end
+  assert(select(2, count("10 20 30", "%d+", 3)) == 50)
+  assert(select(2, count("11 21 31", "%d+", -4)) == 32)
+  assert(count("11 21 31", "%w*", 9) == 1)  -- empty match at the end
+  assert(count("11 21 31", "%w*", 10) == 0) -- nothing after the end
+  assert(select(2, count("一 22 三 44", "%d+", 3)) == 66)
+  assert(select(2, count("一 22 三 44", "%d+", -2)) == 44)
+  assert(count("一二", ".", -10) == 2 and count("一二", ".", 0) == 2)
+  assert(count("一二", "", 3) == 1 and count("一二", "", 4) == 0)
 end
 
 
