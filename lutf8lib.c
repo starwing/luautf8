@@ -1214,7 +1214,9 @@ static int Lutf8_codes(lua_State *L) {
 
 static lua_Integer luW_opt(lua_State *L, int idx, lua_Integer *pdef) {
     lua_Integer ambi = luaL_optinteger(L, idx, 1);
-    if (pdef != NULL) *pdef = luaL_optinteger(L, idx + 1, 0);
+    *pdef = luaL_optinteger(L, idx + 1, 0);
+    luaL_argcheck(L, ambi >= 0, idx, "value out of range");
+    luaL_argcheck(L, *pdef >= 0, idx + 1, "value out of range");
     return ambi;
 }
 

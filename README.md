@@ -227,7 +227,7 @@ Calculates the display width of UTF-8 string `s` (or a substring from byte posit
 
 If `ambiwidth` is given, characters with ambiguous width (East Asian Ambiguous) will be treated as having width `ambiwidth` (1 or 2). The default for `ambiwidth` is 1.
 
-If `default` is given, it will be used as the width for unprintable characters. The default for `default` is 0.
+If `default` is given, it will be used as the width for unprintable characters. The default for `default` is 0. Neither `ambiwidth` nor `default` may be negative.
 
 The width of fullwidth/doublewidth characters is 2, and the width of most other characters is 1.
 
@@ -247,7 +247,7 @@ Returns the character index `idx` at a given display width `width` in string `s`
 
 If `ambiwidth` is given, characters with ambiguous width will be treated as having width `ambiwidth` (1 or 2). The default for `ambiwidth` is 1.
 
-If `default` is given, it will be used as the width for unprintable characters. The default for `default` is 0.
+If `default` is given, it will be used as the width for unprintable characters. The default for `default` is 0. Neither `ambiwidth` nor `default` may be negative.
 
 If the whole string does not fit in `width`, the `offset` and `width` will be returned. the `offset` is set to indicates the `width` is in which column in the `idx`th character in string `s`. and `width` is the current `width` of that character.
 
@@ -272,7 +272,7 @@ The default for `i` is 1 and for `j` is `#s`.
 
 If `ambiwidth` is given, characters with ambiguous width will be treated as having width `ambiwidth` (1 or 2). The default for `ambiwidth` is 1.
 
-If `default` is given, it will be used as the width for unprintable characters. The default for `default` is 0.
+If `default` is given, it will be used as the width for unprintable characters. The default for `default` is 0. Neither `ambiwidth` nor `default` may be negative.
 
 Returns the byte position `position` and the remaining width `remain`.  The `remain` value indicates the remaining width left unused after truncation. For a perfect fit, `remain` is 0. If the limit cannot be fully utilized, `remain` will be positive (for positive limit) or negative (for negative limit).
 

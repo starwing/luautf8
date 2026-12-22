@@ -584,6 +584,20 @@ do
    assert_fail(function() utf8.widthlimit("abc", 0, 5, 2, 1) end, "bad argument")
 end
 
+-- ambiwidth and default must not be negative
+do
+   local shy = "\194\173" -- U+00AD gets the default width
+   --- @diagnostic disable-next-line: param-type-mismatch
+   assert_error(function() utf8.width(shy, 1, -1, -1) end, "bad argument #4 ")
+   assert_error(function() utf8.width(shy, 1, -1, 1, -1) end, "bad argument #5 ")
+   assert_error(function() utf8.width(0xAD, 1, -1) end, "bad argument #3 ")
+   --- @diagnostic disable-next-line: param-type-mismatch
+   assert_error(function() utf8.widthindex(shy, 1, 1, -1, -2) end, "bad argument #5 ")
+   assert_error(function() utf8.widthlimit(shy, -5, 1, -1, 1, math.mininteger or -1) end,
+      "bad argument #6 ")
+   assert(utf8.width(shy, 1, -1, 1, 0) == 0)
+end
+
 -- widths, ambiwidth and default are not narrowed to 32 bits
 if (math.maxinteger or (2 ^ 53)) > 2 ^ 32 then
    local shy = "\194\173" -- U+00AD gets the default width
