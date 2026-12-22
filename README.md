@@ -60,6 +60,11 @@ Many routines are the same as Lua's string module:
 The documentation of these functions can be found in the Lua manual[3].
 As in Lua 5.4, `utf8.gmatch` accepts an optional `init` argument.
 
+Positions in these functions count characters, not bytes: the `i` and `j`
+of `utf8.sub`, the `init` of `utf8.find`, `utf8.match` and `utf8.gmatch`,
+the positions `utf8.find` returns, and position captures `()`. For example,
+`utf8.find("中国abc", "abc")` returns 3 and 5.
+
 Note: `utf8.len` and `utf8.reverse` also accept an optional trailing `lax`
 boolean (an extension for `utf8.reverse`): when true, invalid UTF-8 sequences
 are processed leniently instead of raising an error. For `utf8.reverse`, `lax`

@@ -366,6 +366,8 @@ do
   assert(count("11 21 31", "%w*", 9) == 1)  -- empty match at the end
   assert(count("11 21 31", "%w*", 10) == 0) -- nothing after the end
   assert(select(2, count("一 22 三 44", "%d+", 3)) == 66)
+  local i, j = utf8.find("中国abc", "abc") -- the README example
+  assert(i == 3 and j == 5 and utf8.match("中国abc", "()b") == 4)
   assert(select(2, count("一 22 三 44", "%d+", -2)) == 44)
   assert(count("一二", ".", -10) == 2 and count("一二", ".", 0) == 2)
   assert(count("一二", "", 3) == 1 and count("一二", "", 4) == 0)

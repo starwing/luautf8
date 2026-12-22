@@ -70,7 +70,7 @@ function utf8.char(...) end
 
 --- Finds the first occurrence of pattern in s. Returns nil if not found.
 --- The captures follow the two positions, and a position capture is an
---- integer.
+--- integer. init and all positions are character indices, not bytes.
 --- @param s string
 --- @param pattern string
 --- @param init? integer
@@ -119,7 +119,8 @@ function utf8.len(s, i, j, lax) end
 function utf8.lower(s) end
 
 --- Matches pattern in s, returning the captures (or the whole match), or nil
---- when there is no match. A position capture is an integer.
+--- when there is no match. A position capture is an integer. init and
+--- position captures are character indices, not bytes.
 --- @param s string
 --- @param pattern string
 --- @param init? integer
