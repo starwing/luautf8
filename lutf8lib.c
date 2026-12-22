@@ -2227,10 +2227,9 @@ static int luG_iter(lua_State *L) {
 
 static int Lutf8_grapheme_indices(lua_State *L) {
     size_t      len;
-    lua_Integer start, end;
     const char *s = luaL_checklstring(L, 1, &len);
-    start = luB_relat(luaL_optinteger(L, 2, 1), len);
-    end = luB_relat(luaL_optinteger(L, 3, len), len);
+    lua_Integer start = luB_relat(luaL_optinteger(L, 2, 1), len);
+    lua_Integer end = luB_relat(luaL_optinteger(L, 3, len), len);
     luaL_argcheck(L, start >= 1, 2, "out of range");
     luaL_argcheck(L, end <= (lua_Integer)len, 3, "out of range");
     if (start <= end) {
