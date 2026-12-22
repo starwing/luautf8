@@ -1058,8 +1058,8 @@ static int Lutf8_insert(lua_State *L) {
     luaL_Buffer b;
     int         nargs = 2;
     const char *first = e;
-    if (lua_type(L, 2) == LUA_TNUMBER) {
-        lua_Integer idx = lua_tointeger(L, 2);
+    if (lua_gettop(L) > 2) {
+        lua_Integer idx = luaL_checkinteger(L, 2);
         if (idx != 0) first = luU_relat(lu_newslice(s, e - s), idx);
         luaL_argcheck(L, first, 2, "invalid index");
         ++nargs;
