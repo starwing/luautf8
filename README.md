@@ -450,9 +450,10 @@ end
 - `utf8.gmatch` and `utf8.gsub` now follow Lua 5.5's empty-match semantics on
   every supported Lua version: an empty match at the end position of the
   previous match is skipped. This fixes the extra empty matches reported in
-  issue #64. On Lua 5.1–5.4 hosts this can differ from that host's
-  `string.gmatch`/`string.gsub`, which still use the older semantics; the
-  behavior is intentionally unified.
+  issue #64. On Lua 5.1, 5.2 and 5.3.0–5.3.2 hosts this can differ from
+  that host's `string.gmatch`/`string.gsub`, which use the older semantics;
+  the behavior is intentionally unified. Lua 5.3.3 and later already skip
+  such matches.
 - `utf8.gsub` now handles `nil`/`false` returns from replacement
   functions/tables consistently with Lua 5.5: the original text is kept and
   the substitution count is correct.
