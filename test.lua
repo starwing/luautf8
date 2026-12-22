@@ -144,6 +144,10 @@ assert(utf8.insert("你好", 3, "!") == "你好!")
 assert(utf8.insert("你好", -1, "!") == "你!好")
 assert_error(function() utf8.insert("你好", 4, "!") end, "invalid index")
 assert_error(function() utf8.insert("你好", -3, "!") end, "invalid index")
+-- inserting an empty string returns s, after checking n
+assert(utf8.insert("你好", "") == "你好")
+assert(utf8.insert("你好", 2, "") == "你好")
+assert_error(function() utf8.insert("你好", 4, "") end, "invalid index")
 -- with three arguments the second is n, also as a numeric string
 assert(utf8.insert("abcdef", "3", "...") == "ab...cdef")
 assert(utf8.insert("abcdef", "0", "...") == "abcdef...")

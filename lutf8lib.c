@@ -1065,6 +1065,7 @@ static int Lutf8_insert(lua_State *L) {
         ++nargs;
     }
     subs = luaL_checklstring(L, nargs, &sublen);
+    if (sublen == 0) return lua_settop(L, 1), 1;
     luaL_buffinit(L, &b);
     luaL_addlstring(&b, s, first - s);
     luaL_addlstring(&b, subs, sublen);
