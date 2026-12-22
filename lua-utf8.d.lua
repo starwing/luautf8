@@ -82,10 +82,12 @@ function utf8.find(s, pattern, init, plain) end
 
 --- Returns an iterator over all non-overlapping matches of pattern in s,
 --- yielding the captures of each match; a position capture is an integer.
+--- The search starts at character index init (default 1), as in Lua 5.4.
 --- @param s string
 --- @param pattern string
+--- @param init? integer
 --- @return fun(): string|integer ...
-function utf8.gmatch(s, pattern) end
+function utf8.gmatch(s, pattern, init) end
 
 --- Replaces every occurrence of pattern with repl, returning the new string
 --- and the number of substitutions.

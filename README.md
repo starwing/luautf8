@@ -58,6 +58,7 @@ Many routines are the same as Lua's string module:
 - `utf8.upper`
 
 The documentation of these functions can be found in the Lua manual[3].
+As in Lua 5.4, `utf8.gmatch` accepts an optional `init` argument.
 
 Note: `utf8.len` and `utf8.reverse` also accept an optional trailing `lax`
 boolean (an extension for `utf8.reverse`): when true, invalid UTF-8 sequences
