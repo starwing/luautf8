@@ -1,3 +1,6 @@
+# The Lua to build against, as pkg-config names it: make LUA=lua5.4
+LUA = lua5.1
+
 .PHONY: all clean
 
 all: lua-utf8.so fuzz-valid fuzz-clean fuzz-invalid fuzz-normalize fuzz-grapheme
@@ -6,19 +9,19 @@ clean:
 	rm -f lua-utf8.so fuzz-valid fuzz-clean fuzz-invalid fuzz-normalize fuzz-grapheme
 
 lua-utf8.so: ../lutf8lib.c
-	clang -g -fsanitize=fuzzer-no-link,address,undefined -fPIC $$(pkg-config --cflags lua5.1) ../lutf8lib.c -shared -o lua-utf8.so
+	clang -g -fsanitize=fuzzer-no-link,address,undefined -fPIC $$(pkg-config --cflags $(LUA)) ../lutf8lib.c -shared -o lua-utf8.so
 
 fuzz-valid: fuzz-valid.c
-	clang -g -fsanitize=address,fuzzer,undefined -I/usr/include/lua5.1 fuzz-valid.c -llua5.1 -lm -o fuzz-valid
+	clang -g -fsanitize=address,fuzzer,undefined $$(pkg-config --cflags $(LUA)) fuzz-valid.c $$(pkg-config --libs $(LUA)) -lm -o fuzz-valid
 
 fuzz-clean: fuzz-clean.c
-	clang -g -fsanitize=address,fuzzer,undefined -I/usr/include/lua5.1 fuzz-clean.c -llua5.1 -lm -o fuzz-clean
+	clang -g -fsanitize=address,fuzzer,undefined $$(pkg-config --cflags $(LUA)) fuzz-clean.c $$(pkg-config --libs $(LUA)) -lm -o fuzz-clean
 
 fuzz-invalid: fuzz-invalid.c
-	clang -g -fsanitize=address,fuzzer,undefined -I/usr/include/lua5.1 fuzz-invalid.c -llua5.1 -lm -o fuzz-invalid
+	clang -g -fsanitize=address,fuzzer,undefined $$(pkg-config --cflags $(LUA)) fuzz-invalid.c $$(pkg-config --libs $(LUA)) -lm -o fuzz-invalid
 
 fuzz-normalize: fuzz-normalize.c
-	clang -g -fsanitize=address,fuzzer,undefined -I/usr/include/lua5.1 fuzz-normalize.c -llua5.1 -licuuc -lm -o fuzz-normalize
+	clang -g -fsanitize=address,fuzzer,undefined $$(pkg-config --cflags $(LUA)) fuzz-normalize.c $$(pkg-config --libs $(LUA)) -licuuc -lm -o fuzz-normalize
 
 fuzz-grapheme: fuzz-grapheme.c
-	clang -g -fsanitize=address,fuzzer,undefined -I/usr/include/lua5.1 fuzz-grapheme.c -llua5.1 -licuuc -lm -o fuzz-grapheme
+	clang -g -fsanitize=address,fuzzer,undefined $$(pkg-config --cflags $(LUA)) fuzz-grapheme.c $$(pkg-config --libs $(LUA)) -licuuc -lm -o fuzz-grapheme
