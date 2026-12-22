@@ -144,6 +144,7 @@ assert(utf8.remove("abcdef", 200, 100) == "abcdef")
 -- (skipped on Lua 5.1, 5.2 and LuaJIT, which lack math.maxinteger)
 if math.maxinteger then
    local big = math.tointeger(2 ^ 32 + 1)
+   assert(big)
    local M, m = math.maxinteger, math.mininteger
    assert(utf8.sub("abc", big) == "")
    assert(utf8.sub("abc", 1, big) == "abc")

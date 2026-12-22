@@ -25,7 +25,7 @@ print('+')
 
 assert(utf8.find("123456789", "345") == 3)
 local a, b = utf8.find("123456789", "345")
-assert(utf8.sub("123456789", a, b) == "345")
+assert(a and b and utf8.sub("123456789", a, b) == "345")
 assert(utf8.find("1234567890123456789", "345", 3) == 3)
 assert(utf8.find("1234567890123456789", "345", 4) == 13)
 assert(utf8.find("1234567890123456789", "346", 4) == nil)

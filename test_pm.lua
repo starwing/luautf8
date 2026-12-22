@@ -281,7 +281,7 @@ do
   local r, m = f(80)
   assert(r and #m == 80)
   r, m = f(200000)
-  assert(not r and utf8.find(m, "too complex"))
+  assert(not r and type(m) == "string" and utf8.find(m, "too complex"))
 end
 
 --- @diagnostic disable-next-line: undefined-global
@@ -332,6 +332,7 @@ end
 do
   t = { n = 0 }
   for w in utf8.gmatch("first second word", "%w+") do
+    assert(type(w) == "string")
     t.n = t.n + 1; t[t.n] = w
   end
   assert(t[1] == "first" and t[2] == "second" and t[3] == "word")

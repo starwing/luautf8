@@ -7,6 +7,10 @@ local utf8 = {}
 
 -- ================================ Constants ================================
 
+--- Version of this library, the value LU_VERSION in lutf8lib.c holds.
+--- @type string
+utf8.version = "0.3.0"
+
 --- Pattern matching the exact location of a UTF-8 byte sequence in a string.
 utf8.charpattern = "[\0-\x7F\xC2-\xFD][\x80-\xBF]*"
 
@@ -65,18 +69,22 @@ function utf8.byte(s, i, j, lax) end
 function utf8.char(...) end
 
 --- Finds the first occurrence of pattern in s. Returns nil if not found.
+--- The captures follow the two positions, and a position capture is an
+--- integer.
 --- @param s string
 --- @param pattern string
 --- @param init? integer
 --- @param plain? boolean
 --- @return integer? start
 --- @return integer? end
+--- @return string|integer|nil ...
 function utf8.find(s, pattern, init, plain) end
 
---- Returns an iterator over all non-overlapping matches of pattern in s.
+--- Returns an iterator over all non-overlapping matches of pattern in s,
+--- yielding the captures of each match; a position capture is an integer.
 --- @param s string
 --- @param pattern string
---- @return fun(): string ...
+--- @return fun(): string|integer ...
 function utf8.gmatch(s, pattern) end
 
 --- Replaces every occurrence of pattern with repl, returning the new string
@@ -89,15 +97,15 @@ function utf8.gmatch(s, pattern) end
 --- @return integer
 function utf8.gsub(s, pattern, repl, n) end
 
---- Returns the number of UTF-8 characters in s, or nil plus an error message
---- if s is not a valid UTF-8 string. When lax is true, invalid sequences are
---- counted leniently instead of failing.
+--- Returns the number of UTF-8 characters in s, or nil plus the byte position
+--- of the first invalid sequence when s is not valid UTF-8. When lax is true,
+--- invalid sequences are counted leniently instead of failing.
 --- @param s string
 --- @param i? integer
 --- @param j? integer
 --- @param lax? boolean
 --- @return integer? len
---- @return string? err
+--- @return integer? invalidpos
 function utf8.len(s, i, j, lax) end
 
 --- Converts s to lowercase, code point by code point (simple case mapping).
@@ -108,11 +116,12 @@ function utf8.len(s, i, j, lax) end
 --- @return string|integer
 function utf8.lower(s) end
 
---- Matches pattern in s, returning the captures (or the whole match).
+--- Matches pattern in s, returning the captures (or the whole match), or nil
+--- when there is no match. A position capture is an integer.
 --- @param s string
 --- @param pattern string
 --- @param init? integer
---- @return string ...
+--- @return string|integer|nil ...
 function utf8.match(s, pattern, init) end
 
 --- Returns the reverse of s. Reverses by character, not by byte, and keeps
@@ -124,9 +133,9 @@ function utf8.match(s, pattern, init) end
 --- @return string
 function utf8.reverse(s, lax) end
 
---- Returns the substring of s starting at i and ending at j.
+--- Returns the substring of s starting at i and ending at j (default -1).
 --- @param s string
---- @param i? integer
+--- @param i integer
 --- @param j? integer
 --- @return string
 function utf8.sub(s, i, j) end
@@ -153,19 +162,22 @@ function utf8.escape(s) end
 --- Converts UTF-8 character position n to byte position, also returning the
 --- code point at the resulting position. Assumes s is valid UTF-8.
 --- With one optional argument it is n; with two optional arguments they are
---- i (byte position) and n (character count after i).
+--- i (byte position) and n (character count after i). Returns nothing when
+--- there is no such position.
 --- @param s string
 --- @param i? integer
 --- @param n? integer
---- @return integer position
---- @return integer codepoint
+--- @return integer? position
+--- @return integer? codepoint
 function utf8.charpos(s, i, n) end
 
 --- Iterates through s: returns the byte position of the next character after
---- i (or the n-th character), plus its code point. With only s given, usable
---- directly as an iterator.
---- @overload fun(s: string): fun(): integer?, integer?
---- @overload fun(s: string, i: integer, n?: integer): integer?, integer?
+--- i (or the n-th character), plus its code point. With only s given it
+--- returns the first character; utf8.next itself is the iterator, as in
+--- `for pos, code in utf8.next, s do`. Returns nothing past the end.
+--- @param s string
+--- @param i? integer
+--- @param n? integer
 --- @return integer? position
 --- @return integer? codepoint
 function utf8.next(s, i, n) end
@@ -193,7 +205,8 @@ function utf8.remove(s, i, j) end
 function utf8.width(s, i, j, ambiwidth, default_width) end
 
 --- Returns the character index idx at display width in s, plus offset (which
---- column within idx-th character) and the character's width.
+--- column within idx-th character) and the character's width. Past the end
+--- of s it returns idx alone.
 --- @param s string
 --- @param width integer
 --- @param i? integer
@@ -201,8 +214,8 @@ function utf8.width(s, i, j, ambiwidth, default_width) end
 --- @param ambiwidth? 1|2
 --- @param default_width? integer
 --- @return integer idx
---- @return integer offset
---- @return integer width
+--- @return integer? offset
+--- @return integer? width
 function utf8.widthindex(s, width, i, j, ambiwidth, default_width) end
 
 --- Finds the byte position where truncation should occur to fit within a
