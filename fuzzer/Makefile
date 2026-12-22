@@ -4,7 +4,7 @@ clean:
 	rm lua-utf8.so fuzz-valid fuzz-clean fuzz-invalid fuzz-normalize fuzz-grapheme
 
 lua-utf8.so: ../lutf8lib.c
-	clang -g -fsanitize=fuzzer-no-link,address -fPIC $$(pkg-config --cflags lua5.1) ../lutf8lib.c -shared -o lua-utf8.so
+	clang -g -fsanitize=fuzzer-no-link,address,undefined -fPIC $$(pkg-config --cflags lua5.1) ../lutf8lib.c -shared -o lua-utf8.so
 
 fuzz-valid: fuzz-valid.c
 	clang -g -fsanitize=address,fuzzer,undefined -I/usr/include/lua5.1 fuzz-valid.c -llua5.1 -lm -o fuzz-valid
