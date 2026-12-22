@@ -174,11 +174,10 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 	lua_getfield(L, -1, "grapheme_indices");
 	lua_pushlstring(L, (const char*)Data, Size);
 	int err = lua_pcall(L, 1, 1, 0);
-	assert(!err);
-	assert(lua_iscfunction(L, -1));
-	lua_CFunction iterator = lua_tocfunction(L, -1);
+	/* grapheme_indices raises at once if Data starts with a continuation byte */
+	assert(!err || !valid_utf8);
 
-	while (true) {
+	while (!err) {
 		lua_pushvalue(L, -1); // duplicate iterator (on top of stack)
 		int err = lua_pcall(L, 0, 2, 0);
 		if (err) {
