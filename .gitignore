@@ -23,3 +23,9 @@ coverage.info
 lutf8lib.info
 
 test_*.lua
+
+fuzzer/fuzz-*
+!fuzzer/fuzz-*.c
+fuzzer/crash-*
+fuzzer/leak-*
+fuzzer/timeout-*
