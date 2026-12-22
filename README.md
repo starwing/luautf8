@@ -204,7 +204,7 @@ local pos, code = utf8.next("你好world", 1, 2)
 
 ### `utf8.insert(s [, n], substring) --> result`
 
-Inserts `substring` into `s`. If `n` is given, inserts the substring before the `n`-th character of `s`; otherwise, `substring` will be appended to `s`. `n` can be negative.
+Inserts `substring` into `s`. If `n` is given, inserts the substring before the `n`-th character of `s`; otherwise, `substring` will be appended to `s`. `n` can be negative. An `n` of 0, or one more than the number of characters, also appends; any other `n` outside `s` raises an error.
 
 Returns the resulting string.
 
