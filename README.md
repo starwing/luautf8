@@ -65,6 +65,11 @@ of `utf8.sub`, the `init` of `utf8.find`, `utf8.match` and `utf8.gmatch`,
 the positions `utf8.find` returns, and position captures `()`. For example,
 `utf8.find("中国abc", "abc")` returns 3 and 5.
 
+Pattern classes use Unicode properties instead of the C locale: for
+example, `%a` matches `"中"`, `%d` matches any decimal digit such as
+`"\u{660}"`, and `%s` matches U+00A0. There is one extra class, `%t`, which
+matches combining marks such as U+0301 (`%T` matches everything else).
+
 Note: `utf8.len` and `utf8.reverse` also accept an optional trailing `lax`
 boolean (an extension for `utf8.reverse`): when true, invalid UTF-8 sequences
 are processed leniently instead of raising an error. For `utf8.reverse`, `lax`
