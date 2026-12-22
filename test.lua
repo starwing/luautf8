@@ -584,6 +584,12 @@ do
    assert_fail(function() utf8.widthlimit("abc", 0, 5, 2, 1) end, "bad argument")
 end
 
+-- the most negative limit keeps the whole string
+if math.mininteger then
+   local pos, remain = utf8.widthlimit("你好", math.mininteger)
+   assert(pos == 1 and remain == math.mininteger + 4)
+end
+
 -- ambiwidth and default must not be negative
 do
    local shy = "\194\173" -- U+00AD gets the default width

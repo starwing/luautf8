@@ -1293,7 +1293,7 @@ static int Lutf8_widthlimit(lua_State *L) {
         for (; s < e && width != 0; e = n, width += chwidth) {
             luU_decodechecked(L, n = luU_prev(s, e), &ch);
             chwidth = luW_width(ch, ambi, def);
-            if (-width < chwidth) break;
+            if (width + chwidth > 0) break;
         }
         lua_pushinteger(L, e - h + 1);
     }
