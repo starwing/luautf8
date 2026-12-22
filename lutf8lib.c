@@ -806,21 +806,24 @@ static lua_Integer luB_relat(lua_Integer pos, size_t len) {
     return (lua_Integer)len + pos + 1;
 }
 
-static void luB_range(lua_State *L, size_t n, lua_Integer *i, lua_Integer *j) {
+static lu_Slice luB_range(lua_State *L, int arg, lu_Slice v) {
+    size_t      len = v.e - v.s;
+    lua_Integer i = luB_relat(luaL_optinteger(L, arg, 1), len);
+    lua_Integer j = luB_relat(luaL_optinteger(L, arg + 1, len), len);
     luaL_argcheck(
-            L, 1 <= *i && --*i <= (lua_Integer)n, 2,
+            L, 1 <= i && i <= (lua_Integer)len + 1, arg,
             "initial position out of bounds");
-    luaL_argcheck(L, --*j < (lua_Integer)n, 3, "final position out of bounds");
+    luaL_argcheck(
+            L, j <= (lua_Integer)len, arg + 1, "final position out of bounds");
+    return v.e = v.s + j, v.s += i - 1, v;
 }
 
 static int Lutf8_len(lua_State *L) {
-    size_t      len, n;
-    const char *p, *e, *s = luaL_checklstring(L, 1, &len);
-    lua_Integer posi = luB_relat(luaL_optinteger(L, 2, 1), len);
-    lua_Integer posj = luB_relat(luaL_optinteger(L, 3, len), len);
+    lu_Slice    sl = lu_checkslice(L, 1), r = luB_range(L, 2, sl);
+    const char *p, *e = r.e, *s = sl.s;
+    size_t      n;
     int         lax = lua_toboolean(L, 4);
-    luB_range(L, len, &posi, &posj);
-    for (n = 0, p = s + posi, e = s + posj + 1; p < e; ++n) {
+    for (n = 0, p = r.s; p < e; ++n) {
         if (lax)
             p = luU_next(p, e);
         else {
@@ -1221,18 +1224,10 @@ static lua_Integer luW_opt(lua_State *L, int idx, lua_Integer *pdef) {
 }
 
 static int luW_string(lua_State *L) {
-    size_t      len;
-    const char *e, *s = luaL_checklstring(L, 1, &len);
-    lua_Integer posi = luB_relat(luaL_optinteger(L, 2, 1), len);
-    lua_Integer posj = luB_relat(luaL_optinteger(L, 3, len), len);
+    lu_Slice    r = luB_range(L, 2, lu_checkslice(L, 1));
+    const char *s = r.s, *e = r.e;
     lua_Integer ambi, def, width = 0;
     ambi = luW_opt(L, 4, &def);
-    luaL_argcheck(
-            L, 1 <= posi && --posi <= (lua_Integer)len, 2,
-            "initial position out of bounds");
-    luaL_argcheck(
-            L, --posj < (lua_Integer)len, 3, "final position out of bounds");
-    e = s + posj + 1, s += posi;
     while (s < e) {
         utfint ch = 0;
         s = luU_decodechecked(L, s, &ch);
@@ -1253,14 +1248,12 @@ static int Lutf8_width(lua_State *L) {
 }
 
 static int Lutf8_widthindex(lua_State *L) {
-    size_t      len;
-    const char *e, *s = luaL_checklstring(L, 1, &len);
+    lu_Slice    sl = lu_checkslice(L, 1);
     lua_Integer chwidth, width = luaL_checkinteger(L, 2);
-    lua_Integer posi = luB_relat(luaL_optinteger(L, 3, 1), len);
-    lua_Integer idx, posj = luB_relat(luaL_optinteger(L, 4, len), len);
-    lua_Integer def, ambi = luW_opt(L, 5, &def);
-    luB_range(L, len, &posi, &posj);
-    for (idx = 0, e = s + posj + 1, s += posi; s < e; ++idx, width -= chwidth) {
+    lu_Slice    r = luB_range(L, 3, sl);
+    lua_Integer idx, def, ambi = luW_opt(L, 5, &def);
+    const char *s = r.s, *e = r.e;
+    for (idx = 0; s < e; ++idx, width -= chwidth) {
         utfint ch = 0;
         s = luU_decodechecked(L, s, &ch);
         chwidth = luW_width(ch, ambi, def);
@@ -1273,15 +1266,12 @@ static int Lutf8_widthindex(lua_State *L) {
 }
 
 static int Lutf8_widthlimit(lua_State *L) {
-    size_t      len;
-    const char *s, *e, *n, *h = luaL_checklstring(L, 1, &len);
+    lu_Slice    sl = lu_checkslice(L, 1);
     lua_Integer width = luaL_checkinteger(L, 2);
-    lua_Integer posi = luB_relat(luaL_optinteger(L, 3, 1), len);
-    lua_Integer posj = luB_relat(luaL_optinteger(L, 4, len), len);
+    lu_Slice    r = luB_range(L, 3, sl);
     lua_Integer chwidth, def, ambi = luW_opt(L, 5, &def);
+    const char *n, *s = r.s, *e = r.e, *h = sl.s;
     utfint      ch;
-    luB_range(L, len, &posi, &posj);
-    s = h + posi, e = h + posj + 1;
     if (width >= 0) {
         for (; s < e; s = n, width -= chwidth) {
             n = luU_decodechecked(L, s, &ch);
