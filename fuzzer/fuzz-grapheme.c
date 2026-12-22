@@ -12,6 +12,7 @@
 
 #include "unicode/ucnv.h"
 #include "unicode/ubrk.h"
+#include "icu-common.h"
 
 lua_State *L;
 
@@ -84,6 +85,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 	 * and it can only do that if it's valid UTF-8 */
 	bool valid_utf8 = php_mbstring_check_utf8((unsigned char*)Data, Size);
 
+	bool compare = false; /* whether to compare with ICU */
 	UChar *ubuff = NULL;
 	int32_t usize = 0;
 	UConverter *icu_converter = NULL;
@@ -98,6 +100,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 			assert(0);
 		}
 		usize = icu_to_uchar(icu_converter, &ubuff, (const char*)Data, Size);
+		compare = icu_same_unicode();
 		errcode = U_ZERO_ERROR;
 
 		/*
@@ -132,7 +135,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 
 		if (lua_isnil(L, -1)) {
 			/* Finished iteration */
-			if (valid_utf8) {
+			if (compare) {
 				p = ubrk_next(bi);
 				assert(p == UBRK_DONE);
 			}
@@ -143,7 +146,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 			int start = lua_tonumber(L, -2);
 			int end = lua_tonumber(L, -1);
 			lua_pop(L, 2);
-			if (valid_utf8) {
+			if (compare) {
 				printf("start = %d, end = %d, p = %d\n", start, end, p);
 				/* start and end are byte offsets, p is a codepoint offset */
 				assert(p == utf16_code_unit_len(Data, start-1));
@@ -175,5 +178,9 @@ int LLVMFuzzerInitialize(int *argc, char ***argv)
 	lua_pushstring(L, "lua-utf8");
 	lua_call(L, 1, 1);
 	lua_setglobal(L, "utf8");
+	/* Grapheme break rules change between Unicode versions */
+	if (!icu_same_unicode())
+		fprintf(stderr, "ICU does not implement Unicode %d.%d, so it is not compared\n",
+			UNIDATA_VERSION_MAJOR, UNIDATA_VERSION_MINOR);
 	return 0;
 }
