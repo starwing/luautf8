@@ -1116,6 +1116,20 @@ end
 -- (U+0915 U+200D U+094D U+0924)
 assert(bounds("\224\164\149\226\128\141\224\165\141\224\164\164") == "1-12")
 
+-- no cluster extends past j, and i and j must be on character boundaries
+local e_acute = "e\204\129x" -- e, U+0301, x
+assert(bounds(e_acute, 1, 1) == "1-1" and bounds(e_acute, 1, 3) == "1-3")
+assert(bounds(e_acute, 2, 4) == "2-3 4-4" and bounds(e_acute) == "1-3 4-4")
+assert(bounds(e_acute, 3, 2) == "" and bounds(e_acute, 5) == "")
+assert_error(function() utf8.grapheme_indices(e_acute, 3) end,
+   "bad argument #2 .-initial position is a continuation byte")
+assert_error(function() utf8.grapheme_indices("\228\189\160\229\165\189", 1, 2) end,
+   "bad argument #3 .-final position is inside a character")
+-- invalid UTF-8 inside the range raises during iteration
+local it = utf8.grapheme_indices("ab\255")
+assert(it() == 1)
+assert_error(it, "invalid UTF%-8 code")
+
 
 print "OK"
 

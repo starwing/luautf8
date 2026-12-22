@@ -293,7 +293,9 @@ function utf8.isnfc(s) end
 function utf8.normalize_nfc(s) end
 
 --- Returns an iterator over grapheme clusters of s, yielding the inclusive
---- byte range [from, to] of each cluster.
+--- byte range [from, to] of each cluster, which never extends past j. i and
+--- j must be on character boundaries; invalid UTF-8 raises an error when the
+--- iterator reaches it.
 --- @param s string
 --- @param i? integer
 --- @param j? integer

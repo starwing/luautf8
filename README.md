@@ -416,7 +416,7 @@ local normalized, was_nfc = utf8.normalize_nfc("cafe\u{0301}")
 
 Returns an iterator which yields the starting byte index `from` and ending byte index `to` of each successive grapheme cluster in `s`. This range of bytes is inclusive of the endpoints, so the yielded values can be passed to `string.sub` to extract the grapheme cluster.
 
-The default for `i` is 1 and for `j` is `#s`. If you provide `i` and `j` byte indices, then the iterator will only cover the requested byte range. `i` and `j` should fall on character boundaries, since an error will be raised if the requested byte range is not a valid UTF-8 string.
+The default for `i` is 1 and for `j` is `#s`. If you provide `i` and `j` byte indices, then the iterator will only cover the requested byte range, and no cluster extends past `j`. `i` must be the first byte of a character and `j` the last byte of one, or `utf8.grapheme_indices` raises an error. Invalid UTF-8 inside the range raises an error when the iterator reaches it.
 
 **Example:**
 ```lua

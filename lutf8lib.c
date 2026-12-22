@@ -2195,6 +2195,7 @@ static int luG_extend(lu_GraphemeCtx *ctx) {
 static void luG_next(lu_GraphemeCtx *ctx) {
     int r;
     for (;;) {
+        if (ctx->p >= ctx->e) return;
         ctx->next_p = luU_decodechecked(ctx->L, ctx->p, &ctx->next_ch);
         r = luG_ctrl(ctx);
         if (!r) r = luG_indic(ctx);
@@ -2226,11 +2227,19 @@ static int luG_iter(lua_State *L) {
 static int Lutf8_grapheme_indices(lua_State *L) {
     size_t      len;
     lua_Integer start, end;
-    luaL_checklstring(L, 1, &len);
+    const char *s = luaL_checklstring(L, 1, &len);
     start = luB_relat(luaL_optinteger(L, 2, 1), len);
     end = luB_relat(luaL_optinteger(L, 3, len), len);
     luaL_argcheck(L, start >= 1, 2, "out of range");
     luaL_argcheck(L, end <= (lua_Integer)len, 3, "out of range");
+    if (start <= end) {
+        luaL_argcheck(
+                L, !lu_iscontp(s + start - 1), 2,
+                "initial position is a continuation byte");
+        luaL_argcheck(
+                L, !lu_iscontp(s + end), 3,
+                "final position is inside a character");
+    }
     lua_settop(L, 1);
     lua_pushinteger(L, start), lua_pushinteger(L, end);
     return lua_pushcclosure(L, luG_iter, 3), 1;
