@@ -229,7 +229,7 @@ local result = utf8.remove("你好world")
 -- result = "你好worl" (last character removed)
 
 local result = utf8.remove("你好world", 2, 3)
--- result = "你rld" (characters 2-3 removed: '好w')
+-- result = "你orld" (characters 2-3 removed: '好w')
 ```
 
 ### `utf8.width(s [, i [, j [, ambiwidth [, default]]]]) --> width`
