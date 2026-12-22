@@ -1105,6 +1105,17 @@ for idx, value in ipairs({ 1, 8 }) do
    assert(clusters[idx] == value)
 end
 
+-- the clusters of s[i..j] as "from-to" pairs
+local function bounds(s, i, j)
+   local t = {}
+   for a, b in utf8.grapheme_indices(s, i, j) do t[#t + 1] = a .. "-" .. b end
+   return table.concat(t, " ")
+end
+
+-- GB9c: a ZWJ right after the consonant does not end the conjunct
+-- (U+0915 U+200D U+094D U+0924)
+assert(bounds("\224\164\149\226\128\141\224\165\141\224\164\164") == "1-12")
+
 
 print "OK"
 

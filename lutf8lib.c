@@ -2197,8 +2197,8 @@ static void luG_next(lu_GraphemeCtx *ctx) {
     for (;;) {
         ctx->next_p = luU_decodechecked(ctx->L, ctx->p, &ctx->next_ch);
         r = luG_ctrl(ctx);
-        if (!r) r = luG_zwj(ctx);
         if (!r) r = luG_indic(ctx);
+        if (!r) r = luG_zwj(ctx);
         if (!r) r = luG_extend(ctx);
         if (r == GS_BREAK || r == GS_NO) return;
         if (r == GS_CONTINUE) continue;
