@@ -188,7 +188,8 @@ function utf8.charpos(s, i, n) end
 --- @return integer? codepoint
 function utf8.next(s, i, n) end
 
---- Inserts substring into s: before the n-th character (default: append).
+--- Inserts substring into s: before the n-th character, or at the end when n
+--- is 0 or not given.
 --- @param s string
 --- @param ... string|integer
 --- @return string
