@@ -88,7 +88,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 
 	lua_pushlstring(L, (const char*)Data, Size);
 
-	size_t input_len = lua_objlen(L, Comma ? -2 : -1);
+	size_t input_len;
+	lua_tolstring(L, Comma ? -2 : -1, &input_len);
 
 	/*
 	const char *dbg = lua_tostring(L, Comma ? -2 : -1);
@@ -123,9 +124,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 	} else {
 		assert(lua_isstring(L, -2));
 		assert(lua_isboolean(L, -1));
-		const char *str = lua_tostring(L, -2);
+		size_t output_len;
+		const char *str = lua_tolstring(L, -2, &output_len);
 		int was_clean = lua_toboolean(L, -1);
-		size_t output_len = lua_objlen(L, -2);
 
 		/*
 		printf("Output length = %zu\n", output_len);

@@ -183,8 +183,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 		int was_already_nfc = lua_toboolean(L, -1);
 
 		assert(lua_isstring(L, -2));
-		const char *str = lua_tostring(L, -2);
-		size_t str_len = lua_objlen(L, -2);
+		size_t str_len;
+		const char *str = lua_tolstring(L, -2, &str_len);
 
 		assert(valid_utf8 || !was_already_nfc);
 
