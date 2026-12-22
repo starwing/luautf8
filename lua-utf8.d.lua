@@ -93,7 +93,7 @@ function utf8.gmatch(s, pattern, init) end
 --- and the number of substitutions.
 --- @param s string
 --- @param pattern string
---- @param repl string|table|function
+--- @param repl string|number|table|function
 --- @param n? integer
 --- @return string
 --- @return integer

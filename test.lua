@@ -682,6 +682,7 @@ assert_fail(function() utf8.gsub("a", ".", function() return {} end) end,
    "invalid replacement value %(a table%)")
 assert_fail(function() utf8.gsub("a", ".", "%z") end,
    "invalid use of '%%' in replacement string")
+assert(utf8.gsub("a一", "一", 42) == "a42") -- a number replacement is a string
 -- only ASCII digits refer to captures, as in Lua
 for _, d in ipairs { "\217\161", "\239\188\145" } do -- U+0661, U+FF11
    assert_error(function() utf8.gsub("a", "(a)", "%" .. d) end,
