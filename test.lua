@@ -146,6 +146,11 @@ assert_error(function() utf8.insert("abcdef", "x", "...") end, "number expected"
 if math.type then
    assert_error(function() utf8.insert("abcdef", 1.5, "...") end, "integer representation")
 end
+-- with no indices, remove deletes the last character
+assert(utf8.remove("abcdef") == "abcde")
+assert(utf8.remove("你好world") == "你好worl")
+assert(utf8.remove("你好") == "你")
+assert(utf8.remove("") == "")
 assert(utf8.remove("abcdef", 3, 3) == "abdef")
 assert(utf8.remove("abcdef", 3, 4) == "abef")
 assert(utf8.remove("abcdef", 4, 3) == "abcdef")
