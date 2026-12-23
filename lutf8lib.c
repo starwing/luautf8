@@ -1827,7 +1827,8 @@ static int Lutf8_invalidoffset(lua_State *L) {
     lua_Integer offset = luaL_optinteger(L, 2, 0);
     if (offset > 1) {
         offset -= 1;
-        if ((s += offset) >= e) return lua_pushnil(L), 1;
+        if (offset >= e - s) return lua_pushnil(L), 1;
+        s += offset;
     } else if (offset < 0 && s - e < offset)
         s = e + offset;
     if ((invalid = luU_invalidoffset(lu_newslice(s, e - s))) == NULL)
