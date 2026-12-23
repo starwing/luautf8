@@ -15,7 +15,7 @@
 #include "icu-common.h"
 
 lua_State *L;
-UConverter *icu_converter;
+UConverter *conv;
 const UNormalizer2 *norm;
 
 /* Adapted from source code for PostgreSQL ICU extension */
@@ -75,7 +75,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 	int32_t usize = 0;
 
 	if (valid_utf8) {
-		usize = icu_to_uchar(icu_converter, &ubuff, (const char*)Data, Size);
+		usize = icu_to_uchar(conv, &ubuff, (const char*)Data, Size);
 		compare = icu_knows_all(ubuff, usize);
 	}
 
@@ -145,7 +145,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 
 			/* Convert NFC codepoints to UTF-8 bytes */
 			char *bytes = NULL;
-			uint32_t byte_len = icu_from_uchar(icu_converter, &bytes, dest, dest_len);
+			uint32_t byte_len = icu_from_uchar(conv, &bytes, dest, dest_len);
 
 			/*
 			printf("lua-utf8 (%zu): ", str_len);
@@ -183,7 +183,7 @@ int LLVMFuzzerInitialize(int *argc, char ***argv)
 	lua_setglobal(L, "utf8");
 
 	UErrorCode errcode = U_ZERO_ERROR;
-	icu_converter = ucnv_open("utf8", &errcode);
+	conv = ucnv_open("utf8", &errcode);
 	if (U_FAILURE(errcode)) {
 		printf("Error from ucnv_open: %s\n", u_errorName(errcode));
 		assert(0);
