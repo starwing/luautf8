@@ -79,7 +79,7 @@ after the character they follow (`utf8.reverse("e\u{301}x")` gives
 grapheme clusters, such as flags and emoji ZWJ sequences, are reversed code
 point by code point in both modes.
 
-[3]: https://www.lua.org/manual/5.4/manual.html#6.5
+[3]: https://www.lua.org/manual/5.4/manual.html#6.4
 
 
 Some routines in the string module don't need Unicode support:
@@ -94,8 +94,10 @@ Some routines are for compatibility with Lua's basic UTF-8 support library:
 - `utf8.codepoint`
 - `utf8.codes`
 
-See the Lua manual[3] for usage. As in Lua 5.5, `utf8.offset` also returns
+See the Lua manual[4] for usage. As in Lua 5.5, `utf8.offset` also returns
 the byte position where the character ends.
+
+[4]: https://www.lua.org/manual/5.4/manual.html#6.5
 
 `utf8.codepoint` and `utf8.codes` also accept Lua's optional `lax` boolean
 argument: when true, encoded surrogates and code points above U+10FFFF are
