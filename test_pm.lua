@@ -334,6 +334,34 @@ do
   assert(a == 6)
 end
 
+-- position captures count characters, also from one call of a gmatch
+-- loop or one match of a gsub to the next
+do
+  local e, c, x = "\195\169", "\228\184\173", "\240\159\152\128" -- é 中 😀
+  local s, t = "a" .. e .. c .. x, {}
+  for i in utf8.gmatch(s, "()") do t[#t + 1] = i end
+  assert(table.concat(t, " ") == "1 2 3 4 5")
+  t = {}
+  for i in utf8.gmatch(s, "()", 3) do t[#t + 1] = i end
+  for i in utf8.gmatch(s, "()", -2) do t[#t + 1] = i end
+  assert(table.concat(t, " ") == "3 4 5 3 4 5")
+  assert(utf8.gsub(s, "()", "%1") == "1a2" .. e .. "3" .. c .. "4" .. x .. "5")
+  s = s:rep(100)
+  local n = 0
+  for i, j in utf8.gmatch(s, "().()") do
+    assert(i == n + 1 and j == n + 2); n = n + 1
+  end
+  assert(n == 400)
+  n = 0
+  utf8.gsub(s, "().()", function(i, j)
+    assert(i == n + 1 and j == n + 2); n = n + 1
+  end)
+  assert(n == 400)
+  t = {}
+  for k = 1, 400 do t[k] = (k + 1) .. "-" .. k end
+  assert(utf8.gsub(s, "().()", "%2-%1") == table.concat(t))
+end
+
 do
   t = { n = 0 }
   for w in utf8.gmatch("first second word", "%w+") do

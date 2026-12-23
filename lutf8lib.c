@@ -1271,6 +1271,8 @@ typedef struct lu_MatchState {
     int          changed;    /* whether gsub changed the string */
     lua_State   *L;          /* interpreter, for errors and results */
     int          level;      /* number of captures (open or closed) */
+    const char  *ip;         /* start of the current match attempt */
+    lua_Integer  ii;         /* its character index, counted from 0 */
     struct {
         const char *init;      /* start of the capture in the source */
         ptrdiff_t   len;       /* length, or a LU_CAP_* marker */
@@ -1570,15 +1572,16 @@ static const char *luM_memfind(lu_Slice s1, lu_Slice s2) {
     return NULL; /* not found */
 }
 
-static int luM_getindex(const char *p, lu_Slice s) {
-    int idx;
-    for (idx = 0; s.s < s.e && s.s < p; ++idx) s.s = luU_next(s.s, s.e);
-    return s.s == p ? idx : idx - 1;
+static lua_Integer luM_posindex(lu_MatchState *ms, const char *p) {
+    const char *s = ms->ip;
+    lua_Integer i = ms->ii;
+    assert(p >= s);
+    for (; s < ms->src.e && s < p; ++i) s = luU_next(s, ms->src.e);
+    return s == p ? i : i - 1;
 }
 
 static int luM_pushone(lu_MatchState *ms, int i, lu_Slice s) {
     ptrdiff_t l;
-    int       idx;
     if (i >= ms->level) {
         if (i == 0) return lua_pushlstring(ms->L, s.s, s.e - s.s), 1;
         return luaL_error(ms->L, "invalid capture index");
@@ -1587,8 +1590,7 @@ static int luM_pushone(lu_MatchState *ms, int i, lu_Slice s) {
     if (l == LU_CAP_UNFINISHED) luaL_error(ms->L, "unfinished capture");
     if (l != LU_CAP_POSITION)
         return lua_pushlstring(ms->L, ms->capture[i].init, l), 1;
-    idx = luM_getindex(ms->capture[i].init, ms->src);
-    return lua_pushinteger(ms->L, idx + 1), 1;
+    return lua_pushinteger(ms->L, luM_posindex(ms, ms->capture[i].init) + 1), 1;
 }
 
 static int luM_pushcaptures(lu_MatchState *ms, lu_Slice s) {
@@ -1607,15 +1609,13 @@ static int luM_nospecials(lu_Slice pat) {
 
 /* utf8 pattern matching interface */
 
-static int luM_findplain(lu_MatchState *ms, lu_Slice c, lua_Integer idx) {
+static int luM_findplain(lu_MatchState *ms, lu_Slice c) {
     const char *s2, *e2;
     if ((s2 = luM_memfind(c, ms->pat)) != NULL) {
         e2 = s2 + (ms->pat.e - ms->pat.s);
         if (lu_iscontp(e2)) e2 = luU_next(e2, ms->src.e);
-        lua_pushinteger(ms->L, idx = luM_getindex(s2, ms->src) + 1);
-        lua_pushinteger(
-                ms->L,
-                idx + luM_getindex(e2, lu_newslice(s2, ms->src.e - s2)) - 1);
+        lua_pushinteger(ms->L, luM_posindex(ms, s2) + 1);
+        lua_pushinteger(ms->L, luM_posindex(ms, e2));
         return 2;
     }
     return 0;
@@ -1626,7 +1626,7 @@ static int luM_findat(lu_MatchState *ms, const char *s, lua_Integer i, int f) {
     const char *res;
     lu_Slice    none = {NULL, NULL};
     ms->level = 0;
-    ms->cur = s;
+    ms->cur = ms->ip = s, ms->ii = i - 1;
     assert(ms->matchdepth == LU_MAXCCALLS);
     if ((res = luM_match(ms, ms->pat.s)) != NULL) {
         if (f) {
@@ -1670,10 +1670,10 @@ static int luM_find(lua_State *L, int find) {
     }
     ms.L = L;
     ms.matchdepth = LU_MAXCCALLS;
-    ms.src = sl, ms.pat = pl;
+    ms.src = sl, ms.pat = pl, ms.ip = s, ms.ii = 0;
     /* explicit request or no special characters? */
     if (find && (lua_toboolean(L, 4) || luM_nospecials(pl)))
-        n = luM_findplain(&ms, lu_newslice(init, es - init), idx);
+        n = luM_findplain(&ms, lu_newslice(init, es - init));
     else
         n = luM_findpattern(&ms, lu_newslice(init, es - init), idx, find);
     if (n) return n;
@@ -1683,6 +1683,10 @@ static int luM_find(lua_State *L, int find) {
 static int Lutf8_find(lua_State *L) { return luM_find(L, 1); }
 static int Lutf8_match(lua_State *L) { return luM_find(L, 0); }
 
+static void luM_setupint(lua_State *L, int i, lua_Integer v) {
+    lua_pushinteger(L, v), lua_replace(L, lua_upvalueindex(i));
+}
+
 static int luM_gmatch(lua_State *L) {
     lu_MatchState ms;
     lu_Slice      sl = lu_checkslice(L, lua_upvalueindex(1));
@@ -1691,14 +1695,13 @@ static int luM_gmatch(lua_State *L) {
     lua_Integer   last = lua_tointeger(L, lua_upvalueindex(4));
     const char   *src, *e, *s = sl.s, *es = sl.e, *p = pl.s;
     ms.L = L, ms.matchdepth = LU_MAXCCALLS, ms.src = sl, ms.pat = pl;
-    for (src = s + pos; src <= es; src = luU_next(src, es)) {
-        ms.level = 0, ms.cur = src;
+    ms.ii = lua_tointeger(L, lua_upvalueindex(5));
+    for (src = s + pos; src <= es; src = luU_next(src, es), ++ms.ii) {
+        ms.level = 0, ms.cur = ms.ip = src;
         assert(ms.matchdepth == LU_MAXCCALLS);
         if ((e = luM_match(&ms, p)) != NULL && e - s != last) {
-            lua_pushinteger(L, e - s);
-            lua_replace(L, lua_upvalueindex(3));
-            lua_pushinteger(L, e - s);
-            lua_replace(L, lua_upvalueindex(4));
+            luM_setupint(L, 3, e - s), luM_setupint(L, 4, e - s);
+            luM_setupint(L, 5, luM_posindex(&ms, e));
             return luM_pushcaptures(&ms, lu_newslice(src, e - src));
         }
         if (src == es) return 0;
@@ -1708,16 +1711,21 @@ static int luM_gmatch(lua_State *L) {
 
 static int Lutf8_gmatch(lua_State *L) {
     lu_Slice    sl = lu_checkslice(L, 1);
-    lua_Integer idx;
+    lua_Integer idx, i;
     const char *init;
     luaL_checkstring(L, 2);
     idx = luaL_optinteger(L, 3, 1);
     init = luU_relat(sl, idx ? idx : 1);
-    if (init == NULL) init = idx > 0 ? sl.e + 1 : sl.s; /* outside s */
+    i = idx > 0 ? idx - 1 : 0;
+    if (init == NULL)
+        init = idx > 0 ? sl.e + 1 : sl.s; /* outside s */
+    else if (idx < 0)
+        i = (lua_Integer)luU_length(sl) + idx;
     lua_settop(L, 2);
     lua_pushinteger(L, init - sl.s); /* current position */
     lua_pushinteger(L, -1);          /* last match end */
-    return lua_pushcclosure(L, luM_gmatch, 4), 1;
+    lua_pushinteger(L, i);           /* character index of the position */
+    return lua_pushcclosure(L, luM_gmatch, 5), 1;
 }
 
 static void luM_adds(lu_MatchState *ms, luaL_Buffer *B, lu_Slice s) {
@@ -1776,16 +1784,16 @@ static int luM_onematch(lu_MatchState *ms, luaL_Buffer *B, lu_Slice *src) {
     int          tr = ms->tr;
     lua_Integer *pn = ms->pn;
     ms->level = 0, ms->cur = s;
-    assert(ms->matchdepth == LU_MAXCCALLS);
+    assert(ms->matchdepth == LU_MAXCCALLS && ms->ip == s);
     if ((e = luM_match(ms, p)) != NULL && e != ms->lastmatch) {
         (*pn)++;
         ms->changed |= luM_addvalue(ms, B, lu_newslice(s, e - s), tr);
-        ms->lastmatch = e;
+        ms->lastmatch = e, ms->ii = luM_posindex(ms, e), ms->ip = e;
         return (src->s = e), 1;
     }
     if (s >= es) return 0;
     src->s = luU_decodechecked(ms->L, s, &ch), luL_addutf8char(B, ch);
-    return 1;
+    return ms->ii = luM_posindex(ms, src->s), ms->ip = src->s, 1;
 }
 
 static int Lutf8_gsub(lua_State *L) {
@@ -1801,6 +1809,7 @@ static int Lutf8_gsub(lua_State *L) {
     luaL_argcheck(L, ok, 3, "string/function/table expected");
     luaL_buffinit(L, &B);
     ms.L = L, ms.matchdepth = LU_MAXCCALLS, ms.src = sl, ms.pat = pl;
+    ms.ip = s, ms.ii = 0;
     if (anchor) ms.pat.s++; /* skip anchor character */
     ms.tr = t, ms.pn = &n, ms.lastmatch = NULL, ms.changed = 0;
     while (n < max_s)
