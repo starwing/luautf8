@@ -91,6 +91,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 	UConverter *icu_converter = NULL;
 	UBreakIterator *bi = NULL;
 	int32_t p = 0;
+	int32_t u = 0; /* UTF-16 offset of byte offset b */
+	int b = 0; /* end of the last cluster */
 
 	if (valid_utf8) {
 		UErrorCode errcode = U_ZERO_ERROR;
@@ -135,6 +137,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 
 		if (lua_isnil(L, -1)) {
 			/* Finished iteration */
+			assert(b == Size);
 			if (compare) {
 				p = ubrk_next(bi);
 				assert(p == UBRK_DONE);
@@ -146,13 +149,17 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 			int start = lua_tonumber(L, -2);
 			int end = lua_tonumber(L, -1);
 			lua_pop(L, 2);
+			/* Each cluster starts where the last one ended */
+			assert(start == b + 1 && start <= end && end <= Size);
 			if (compare) {
-				/* start and end are byte offsets, p is a codepoint offset */
-				assert(p == utf16_code_unit_len(Data, start-1));
+				/* start and end are byte offsets, p is a UTF-16 offset */
+				assert(p == u);
 				p = ubrk_next(bi);
+				u += utf16_code_unit_len(Data + b, end - b);
 				assert(p != UBRK_DONE);
-				assert(p == utf16_code_unit_len(Data, end));
+				assert(p == u);
 			}
+			b = end;
 		}
 	}
 
