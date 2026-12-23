@@ -866,6 +866,9 @@ assert(utf8.invalidoffset("abc\254def", -2) == nil)
 assert(utf8.invalidoffset("abc\254def", -3) == nil)
 assert(utf8.invalidoffset("abc\254def", -4) == 4)
 assert(utf8.invalidoffset("abc\254def", -5) == 4)
+for _, i in ipairs { 8, 1000, 2 ^ 32 + 1, math.maxinteger or (2 ^ 53) } do
+   assert(utf8.invalidoffset("abc\254def", i) == nil)
+end
 
 assert(utf8.invalidoffset('\237\160\128\237\175\191\237\191\191', 0) == 1)
 assert(utf8.invalidoffset('\237\160\128\237\175\191\237\191\191', 1) == 1)
