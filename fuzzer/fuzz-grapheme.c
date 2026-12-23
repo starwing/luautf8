@@ -147,12 +147,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 			int end = lua_tonumber(L, -1);
 			lua_pop(L, 2);
 			if (compare) {
-				printf("start = %d, end = %d, p = %d\n", start, end, p);
 				/* start and end are byte offsets, p is a codepoint offset */
 				assert(p == utf16_code_unit_len(Data, start-1));
 				p = ubrk_next(bi);
-				printf("moved to next boundary, now p = %d\n", p);
-				printf("utf16_code_unit_len(Data, end) = %zu\n", utf16_code_unit_len(Data, end));
 				assert(p != UBRK_DONE);
 				assert(p == utf16_code_unit_len(Data, end));
 			}
