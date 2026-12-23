@@ -54,7 +54,7 @@ local function parse_UnicodeData()
         end
         if last_data and last_data.name:match "First%>$" then
             assert(name:match "Last%>$", line)
-            for i = last_data.cp, cp - 1 do
+            for i = last_data.cp + 1, cp - 1 do
                 ucd[#ucd + 1] = {
                     cp = i,
                     name = name,
