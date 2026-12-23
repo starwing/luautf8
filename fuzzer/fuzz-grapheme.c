@@ -15,6 +15,8 @@
 #include "icu-common.h"
 
 lua_State *L;
+UConverter *icu_converter;
+UBreakIterator *bi;
 
 /* From PHP codebase */
 const unsigned char mblen_table_utf8[] = {
@@ -88,19 +90,12 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 	bool compare = false; /* whether to compare with ICU */
 	UChar *ubuff = NULL;
 	int32_t usize = 0;
-	UConverter *icu_converter = NULL;
-	UBreakIterator *bi = NULL;
 	int32_t p = 0;
 	int32_t u = 0; /* UTF-16 offset of byte offset b */
 	int b = 0; /* end of the last cluster */
 
 	if (valid_utf8) {
 		UErrorCode errcode = U_ZERO_ERROR;
-		icu_converter = ucnv_open("utf8", &errcode);
-		if (U_FAILURE(errcode)) {
-			printf("Error from ucnv_open: %s\n", u_errorName(errcode));
-			assert(0);
-		}
 		usize = icu_to_uchar(icu_converter, &ubuff, (const char*)Data, Size);
 		compare = icu_same_unicode();
 		errcode = U_ZERO_ERROR;
@@ -112,9 +107,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 		printf("\n");
 		*/
 
-		bi = ubrk_open(UBRK_CHARACTER, 0, ubuff, usize, &errcode);
+		ubrk_setText(bi, ubuff, usize, &errcode);
 		if (U_FAILURE(errcode)) {
-			printf("Error from ubrk_open: %s\n", u_errorName(errcode));
+			printf("Error from ubrk_setText: %s\n", u_errorName(errcode));
 			assert(0);
 		}
 		p = ubrk_first(bi);
@@ -166,10 +161,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 	lua_settop(L, 0); // clear Lua stack
 
 	free(ubuff);
-	if (icu_converter)
-		ucnv_close(icu_converter);
-	if (bi)
-		ubrk_close(bi);
 
 	return 0;
 }
@@ -182,6 +173,19 @@ int LLVMFuzzerInitialize(int *argc, char ***argv)
 	lua_pushstring(L, "lua-utf8");
 	lua_call(L, 1, 1);
 	lua_setglobal(L, "utf8");
+
+	UErrorCode errcode = U_ZERO_ERROR;
+	icu_converter = ucnv_open("utf8", &errcode);
+	if (U_FAILURE(errcode)) {
+		printf("Error from ucnv_open: %s\n", u_errorName(errcode));
+		assert(0);
+	}
+	bi = ubrk_open(UBRK_CHARACTER, 0, NULL, 0, &errcode);
+	if (U_FAILURE(errcode)) {
+		printf("Error from ubrk_open: %s\n", u_errorName(errcode));
+		assert(0);
+	}
+
 	/* Grapheme break rules change between Unicode versions */
 	if (!icu_same_unicode())
 		fprintf(stderr, "ICU does not implement Unicode %d.%d, so it is not compared\n",

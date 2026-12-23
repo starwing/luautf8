@@ -15,6 +15,8 @@
 #include "icu-common.h"
 
 lua_State *L;
+UConverter *icu_converter;
+const UNormalizer2 *norm;
 
 /* Adapted from source code for PostgreSQL ICU extension */
 static int32_t icu_to_uchar(UConverter *icu_converter, UChar **buff_uchar, const char *buff, int32_t nbytes)
@@ -71,15 +73,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 	bool compare = false; /* whether to compare with ICU */
 	UChar *ubuff = NULL;
 	int32_t usize = 0;
-	UConverter *icu_converter = NULL;
 
 	if (valid_utf8) {
-		UErrorCode errcode = U_ZERO_ERROR;
-		icu_converter = ucnv_open("utf8", &errcode);
-		if (U_FAILURE(errcode)) {
-			printf("Error from ucnv_open: %s\n", u_errorName(errcode));
-			assert(0);
-		}
 		usize = icu_to_uchar(icu_converter, &ubuff, (const char*)Data, Size);
 		compare = icu_knows_all(ubuff, usize);
 	}
@@ -104,8 +99,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 
 		if (compare) {
 			UErrorCode errcode = U_ZERO_ERROR;
-			const UNormalizer2 *norm = unorm2_getNFCInstance(&errcode);
-			assert(!U_FAILURE(errcode));
 			UBool was_actually_nfc = unorm2_isNormalized(norm, ubuff, usize, &errcode);
 			assert(!U_FAILURE(errcode));
 
@@ -138,9 +131,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 
 		if (compare) {
 			UErrorCode errcode = U_ZERO_ERROR;
-			const UNormalizer2 *norm = unorm2_getNFCInstance(&errcode);
-			assert(!U_FAILURE(errcode));
-
 			uint32_t dest_size = 3 * usize; /* Maximum size which string could possibly expand to as NFC */
 			UChar *dest = malloc(dest_size * sizeof(UChar));
 
@@ -173,8 +163,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 	lua_settop(L, 0); // clear Lua stack
 
 	free(ubuff);
-	if (icu_converter)
-		ucnv_close(icu_converter);
 
 	return 0;
 }
@@ -187,5 +175,14 @@ int LLVMFuzzerInitialize(int *argc, char ***argv)
 	lua_pushstring(L, "lua-utf8");
 	lua_call(L, 1, 1);
 	lua_setglobal(L, "utf8");
+
+	UErrorCode errcode = U_ZERO_ERROR;
+	icu_converter = ucnv_open("utf8", &errcode);
+	if (U_FAILURE(errcode)) {
+		printf("Error from ucnv_open: %s\n", u_errorName(errcode));
+		assert(0);
+	}
+	norm = unorm2_getNFCInstance(&errcode);
+	assert(!U_FAILURE(errcode));
 	return 0;
 }
