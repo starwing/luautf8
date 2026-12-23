@@ -79,6 +79,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 		compare = icu_knows_all(ubuff, usize);
 	}
 
+	int was_nfc = 0;
 	lua_getglobal(L, "utf8");
 	lua_getfield(L, -1, "isnfc");
 	lua_pushlstring(L, (const char*)Data, Size);
@@ -90,7 +91,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 		assert(strstr(lua_tostring(L, -1), "string is not valid UTF-8"));
 	} else {
 		assert(lua_isboolean(L, -1));
-		int was_nfc = lua_toboolean(L, -1);
+		was_nfc = lua_toboolean(L, -1);
 
 		/* If the string was not NFC, we cannot assume that the string is valid UTF-8,
 		 * even if no error was raised... if utf8.isnfc notices that the string is not NFC,
@@ -128,6 +129,11 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 		assert(lua_isstring(L, -2));
 		size_t str_len;
 		const char *str = lua_tolstring(L, -2, &str_len);
+
+		/* The second result agrees with utf8.isnfc, and says whether
+		 * the string came back unchanged */
+		bool same = str_len == Size && memcmp(str, Data, Size) == 0;
+		assert(was_already_nfc == was_nfc && was_nfc == same);
 
 		if (compare) {
 			UErrorCode errcode = U_ZERO_ERROR;
