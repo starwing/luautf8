@@ -982,6 +982,10 @@ for _, case in ipairs(normalization_test_cases) do
 end
 
 -- Regression tests:
+-- Marks of the same class keep their order when the marks are sorted:
+-- U+0316 and U+0317 (class 220) move before U+0301, U+0300 and U+0302 (230)
+assert(utf8.normalize_nfc("x" .. utf8.char(0x301, 0x316, 0x300, 0x302, 0x317)) ==
+   "x" .. utf8.char(0x316, 0x317, 0x301, 0x300, 0x302))
 -- Long series of combining marks; these need to be sorted in canonical order
 assert(utf8.normalize_nfc("\215\129\215\133\215\133\215\129\215\129\215\129\215\129\215\129\215\129") ==
    "\215\129\215\129\215\129\215\129\215\129\215\129\215\129\215\133\215\133")
