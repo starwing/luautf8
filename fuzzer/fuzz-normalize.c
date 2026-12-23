@@ -153,7 +153,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 			*/
 
 			assert(byte_len == str_len);
-			assert(strncmp(str, bytes, str_len) == 0);
+			assert(memcmp(str, bytes, str_len) == 0);
 
 			free(dest);
 			free(bytes);
