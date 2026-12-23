@@ -277,6 +277,7 @@ function utf8.isvalid(s) end
 function utf8.clean(s, replacement) end
 
 --- Returns the byte position of the first invalid byte sequence, or nil.
+--- If byte i is inside a character, i itself is reported as invalid.
 --- @param s string
 --- @param i? integer
 --- @return integer?

@@ -372,6 +372,8 @@ local clean, valid = utf8.clean("你好")
 
 Returns the byte position `position` within `s` of the first invalid UTF-8 byte sequence (1 is the first byte of the string). If `s` is a valid UTF-8 string, returns `nil`. The default for `i` is 1. The optional numeric argument `i` specifies where to start the search and can be negative.
 
+`i` is a byte position. If it falls inside a character, the search starts at a continuation byte, so `i` itself is reported as invalid, just as `utf8.len(s, i)` reports it.
+
 **Example:**
 
 ```lua
@@ -380,6 +382,9 @@ local pos = utf8.invalidoffset("你好\xFFworld")
 
 local pos = utf8.invalidoffset("你好")
 -- pos = nil (valid string)
+
+local pos = utf8.invalidoffset("你好", 2)
+-- pos = 2 (byte 2 is inside "你")
 ```
 
 ### `utf8.isnfc(s) --> boolean`
