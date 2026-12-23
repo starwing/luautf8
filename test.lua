@@ -842,6 +842,9 @@ assert_error(function() utf8.clean('abc', '\255') end, "replacement string must 
 for _, good in ipairs(good_strings) do
    assert(utf8.invalidoffset(good) == nil)
 end
+assert(utf8.invalidoffset("你好\255world") == 7)
+assert(utf8.invalidoffset("你好", 2) == 2)
+assert(utf8.invalidoffset("你好", -1) == 6)
 
 assert(utf8.invalidoffset("\255") == 1)
 assert(utf8.invalidoffset("\240\128\128\128") == 1) -- overlong 4-byte
