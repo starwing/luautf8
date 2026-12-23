@@ -81,9 +81,13 @@ point by code point in both modes.
 Some routines in the string module don't need Unicode support:
 - `string.dump`
 - `string.format`
+- `string.pack`
+- `string.packsize`
 - `string.rep`
+- `string.unpack`
 
-They are NOT in the `lua-utf8` module.
+They are NOT in the `lua-utf8` module. `utf8.len` counts characters, so use
+`#s` or `string.len` for the length in bytes.
 
 Some routines are for compatibility with Lua's basic UTF-8 support library:
 - `utf8.codepoint`
