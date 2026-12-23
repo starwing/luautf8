@@ -69,14 +69,14 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 		assert(retval > 0);
 		assert(retval <= Size);
 		size_t r = retval;
-		assert(!php_mbstring_check_utf8((unsigned char*)Data + r - 1, Size - r + 1));
+		assert(!php_mbstring_check_utf8((const unsigned char*)Data + r - 1, Size - r + 1));
 		/* r is the first invalid sequence: the bytes before it are valid,
 		 * and no character starts at r */
-		assert(php_mbstring_check_utf8((unsigned char*)Data + pos - 1, r - pos));
+		assert(php_mbstring_check_utf8((const unsigned char*)Data + pos - 1, r - pos));
 		for (size_t n = 1; n <= 4 && r - 1 + n <= Size; n++)
-			assert(!php_mbstring_check_utf8((unsigned char*)Data + r - 1, n));
+			assert(!php_mbstring_check_utf8((const unsigned char*)Data + r - 1, n));
 	} else {
-		assert(php_mbstring_check_utf8((unsigned char*)Data + pos - 1, Size - pos + 1));
+		assert(php_mbstring_check_utf8((const unsigned char*)Data + pos - 1, Size - pos + 1));
 	}
 
 	lua_settop(L, 0); // clear Lua stack

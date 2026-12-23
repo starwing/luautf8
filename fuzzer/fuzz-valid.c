@@ -20,9 +20,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 	assert(lua_isboolean(L, -1));
 	int was_valid = lua_toboolean(L, -1);
 	if (was_valid) {
-		assert(php_mbstring_check_utf8((unsigned char*)Data, Size));
+		assert(php_mbstring_check_utf8((const unsigned char*)Data, Size));
 	} else {
-		assert(!php_mbstring_check_utf8((unsigned char*)Data, Size));
+		assert(!php_mbstring_check_utf8((const unsigned char*)Data, Size));
 	}
 
 	lua_settop(L, 0); // clear Lua stack
