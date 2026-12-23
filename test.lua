@@ -1162,6 +1162,17 @@ for idx, value in ipairs({ 1, 7, 8, 8 }) do
    assert(clusters[idx] == value)
 end
 
+-- regional indicators U+1F1E6 to U+1F1FF pair up into flags
+do
+   local function flags(...)
+      local t = {}
+      for a, b in utf8.grapheme_indices(utf8.char(...)) do t[#t + 1] = a .. "-" .. b end
+      return table.concat(t, " ")
+   end
+   assert(flags(0x1F1FF, 0x1F1FC, 0x1F1E6, 0x1F1E8) == "1-8 9-16")
+   assert(flags(0x1F1E6, 0x1F1FF, 0x1F1E6) == "1-8 9-12")
+end
+
 -- pictographic + skin-tone modifier exercises luG_extendscan
 clusters = {}
 for a, b in utf8.grapheme_indices('\240\159\146\169\240\159\143\187') do
