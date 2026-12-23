@@ -39,9 +39,6 @@ in your code :-(
 
 `luarocks install luautf8`
 
-It's now fully-compatible with Lua 5.3's utf8 library, so replacing this
-file (and headers) with lutf8lib.c from the Lua 5.3 sources is also okay.
-
 ## Usage
 
 Many routines are the same as Lua's string module:
@@ -50,7 +47,6 @@ Many routines are the same as Lua's string module:
 - `utf8.find`
 - `utf8.gmatch`
 - `utf8.gsub`
-- `utf8.len`
 - `utf8.lower`
 - `utf8.match`
 - `utf8.reverse`
@@ -90,12 +86,15 @@ Some routines in the string module don't need Unicode support:
 They are NOT in the `lua-utf8` module.
 
 Some routines are for compatibility with Lua's basic UTF-8 support library:
-- `utf8.offset`
 - `utf8.codepoint`
 - `utf8.codes`
+- `utf8.len`
+- `utf8.offset`
 
-See the Lua manual[4] for usage. As in Lua 5.5, `utf8.offset` also returns
-the byte position where the character ends.
+See the Lua manual[4] for usage. They behave as in Lua 5.5, also when the
+module is built for an older Lua; for example, `utf8.offset` also returns the
+byte position where the character ends. The one exception is that with `lax`,
+`utf8.len` also counts malformed sequences instead of failing on them.
 
 [4]: https://www.lua.org/manual/5.4/manual.html#6.5
 
