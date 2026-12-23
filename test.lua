@@ -39,6 +39,10 @@ assert(utf8.offset("中国", 3) == 7)
 assert(utf8.offset("中国", 4) == nil)
 assert(utf8.offset("中国", -1, -3) == 1)
 assert(utf8.offset("中国", -1, 1) == nil)
+-- a negative n counts back from the end of the string by default
+assert(utf8.offset("abc", -1) == 3)
+assert(utf8.offset("a中", -1) == 2 and utf8.offset("a中", -2) == 1)
+assert(utf8.offset("a中", -3) == nil)
 -- charpos clamps a too-far negative offset to 1
 assert(select(1, utf8.charpos("abc", -100, 1)) == 2)
 -- positions after the end are taken as #s + 1, and with n = 0, next() finds
@@ -365,6 +369,8 @@ assert_fail(function() utf8.codepoint(E "%xD800") end, "invalid UTF%-8 code")
 assert_error(function() utf8.codepoint("abc", -100) end, "out of bounds")
 -- empty interval and range/error/lax paths in codepoint
 assert(select('#', utf8.codepoint("abc", 3, 2)) == 0)
+assert(select('#', utf8.codepoint("abc", 1, 2)) == 2)
+assert(select('#', utf8.codepoint("中文", 1, -1)) == 2)
 assert_error(function() utf8.codepoint("abc", 1, 100) end, "out of bounds")
 assert_error(function() utf8.codepoint(utf8.char(0xD800), 1, 1) end, "invalid UTF%-8 code")
 assert(utf8.codepoint(utf8.char(0xD800), 1, 1, true) == 0xD800)
