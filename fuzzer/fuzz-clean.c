@@ -20,7 +20,7 @@ static size_t clean(const uint8_t *s, size_t n, const char *r, size_t rn, char *
 	bool in_run = false;
 	for (size_t i = 0; i < n;) {
 		size_t k = 1; /* length of the character at i, if it is valid */
-		while (k <= 4 && i + k <= n && !php_mbstring_check_utf8((unsigned char*)s + i, k))
+		while (k <= 4 && i + k <= n && !php_mbstring_check_utf8((const unsigned char*)s + i, k))
 			k++;
 		if (k <= 4 && i + k <= n) {
 			memcpy(out + len, s + i, k);
@@ -77,7 +77,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 	/* printf("Err = %x\n", err); */
 
 	/* utf8.clean raises exactly when the replacement is not valid UTF-8 */
-	bool repl_valid = !repl || php_mbstring_check_utf8((unsigned char*)repl, repl_len);
+	bool repl_valid = !repl || php_mbstring_check_utf8((const unsigned char*)repl, repl_len);
 	assert(!err == repl_valid);
 	if (err) {
 		/*
@@ -109,8 +109,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 		printf("\n");
 		*/
 
-		assert(was_clean == php_mbstring_check_utf8((unsigned char*)orig_data, input_len));
-		assert(php_mbstring_check_utf8((unsigned char*)str, output_len));
+		assert(was_clean == php_mbstring_check_utf8((const unsigned char*)orig_data, input_len));
+		assert(php_mbstring_check_utf8((const unsigned char*)str, output_len));
 
 		if (!repl)
 			repl = "\xEF\xBF\xBD", repl_len = 3; /* U+FFFD */

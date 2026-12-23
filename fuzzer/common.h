@@ -5,9 +5,9 @@
 #include <stddef.h>
 
 /* Adapted from mb_utf8_to_wchar (from the PHP codebase) */
-static bool php_mbstring_check_utf8(unsigned char *in, size_t in_len)
+static bool php_mbstring_check_utf8(const unsigned char *in, size_t in_len)
 {
-	unsigned char *p = in, *e = p + in_len;
+	const unsigned char *p = in, *e = p + in_len;
 
 	while (p < e) {
 		unsigned char c = *p++;

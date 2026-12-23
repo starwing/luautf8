@@ -117,7 +117,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 	/* We can only compare with the results from ICU if the range was valid UTF-8;
 	 * ICU needs to convert the entire string to codepoints before operationg on it,
 	 * and it can only do that if it's valid UTF-8 */
-	bool valid_utf8 = php_mbstring_check_utf8((unsigned char*)s, n);
+	bool valid_utf8 = php_mbstring_check_utf8((const unsigned char*)s, n);
 
 	bool compare = false; /* whether to compare with ICU */
 	UChar *ubuff = NULL;
