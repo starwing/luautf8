@@ -88,6 +88,11 @@ assert(utf8.match('abcABC', '%u+') == 'ABC')
 -- error paths in pattern matching
 assert_error(function() utf8.match("abc", "a)") end, "invalid pattern capture")
 assert_error(function() utf8.match("", string.rep("()", 33)) end, "too many captures")
+-- a back reference or replacement may name only a capture that exists
+assert_error(function() utf8.find("aa", "(a)%2") end, "invalid capture index %%2")
+assert_error(function() utf8.find("a", "(a)%9") end, "invalid capture index %%9")
+assert_error(function() utf8.gsub("a", "(a)", "%9") end, "invalid capture index")
+assert(utf8.find("aa", "(a)%1") == 1)
 assert(f('alo xo', '.o$') == 'xo')
 assert(f(' \n isto é assim', '%S%S*') == 'isto')
 assert(f(' \n isto é assim', '%S*$') == 'assim')
