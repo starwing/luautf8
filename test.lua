@@ -1173,6 +1173,20 @@ do
    assert(flags(0x1F1E6, 0x1F1FF, 0x1F1E6) == "1-8 9-12")
 end
 
+-- an emoji modifier, U+1F3FB to U+1F3FF, between a pictographic and a ZWJ
+-- does not break the emoji sequence; U+1F3FA is a pictographic of its own
+do
+   local function clusters(m)
+      local t = {}
+      for a, b in utf8.grapheme_indices(utf8.char(0x2764, 0xFE0F, m, 0x200D, 0x1F400)) do
+         t[#t + 1] = a .. "-" .. b
+      end
+      return table.concat(t, " ")
+   end
+   assert(clusters(0x1F3FB) == "1-17" and clusters(0x1F3FF) == "1-17")
+   assert(clusters(0x1F3FA) == "1-6 7-17")
+end
+
 -- pictographic + skin-tone modifier exercises luG_extendscan
 clusters = {}
 for a, b in utf8.grapheme_indices('\240\159\146\169\240\159\143\187') do
