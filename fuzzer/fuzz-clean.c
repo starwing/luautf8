@@ -48,10 +48,10 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 	int err = lua_pcall(L, repl ? 2 : 1, 2, 0);
 	/* printf("Err = %x\n", err); */
 
+	/* utf8.clean raises exactly when the replacement is not valid UTF-8 */
+	bool repl_valid = !repl || php_mbstring_check_utf8((unsigned char*)repl, repl_len);
+	assert(!err == repl_valid);
 	if (err) {
-		/* utf8.clean raised an error */
-		assert(repl != NULL);
-
 		/*
 		if (err == 2) {
 			const char *errmsg = lua_tostring(L, -1);
@@ -65,7 +65,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 		printf("\n");
 		*/
 
-		assert(!php_mbstring_check_utf8((unsigned char*)repl, repl_len));
+		assert(strstr(lua_tostring(L, -1), "replacement string must be valid UTF-8"));
 	} else {
 		assert(lua_isstring(L, -2));
 		assert(lua_isboolean(L, -1));
