@@ -361,7 +361,7 @@ for i = 1, 1000 do
    assert(utf8.codepoint(E("%" .. i)) == i)
 end
 assert_fail(function() utf8.codepoint(E "%xD800") end, "invalid UTF%-8 code")
--- negative position too far before the string goes through byte_relat's 0 path
+-- negative position too far before the string goes through luB_relat's 0 path
 assert_error(function() utf8.codepoint("abc", -100) end, "out of bounds")
 -- empty interval and range/error/lax paths in codepoint
 assert(select('#', utf8.codepoint("abc", 3, 2)) == 0)
@@ -1105,7 +1105,7 @@ for idx, value in ipairs({ 1, 5 }) do
 end
 
 -- ZWJ after a pictographic but followed by a non-pictographic: the
--- grapheme_zwj probe enters its body and then falls through to G_BIND
+-- luG_zwj probe enters its body and then falls through to GS_BIND
 clusters = {}
 for a, b in utf8.grapheme_indices('\240\159\146\169\226\128\141a') do
    table.insert(clusters, a)
@@ -1115,7 +1115,7 @@ for idx, value in ipairs({ 1, 7, 8, 8 }) do
    assert(clusters[idx] == value)
 end
 
--- pictographic + skin-tone modifier exercises grapheme_extend_scan
+-- pictographic + skin-tone modifier exercises luG_extendscan
 clusters = {}
 for a, b in utf8.grapheme_indices('\240\159\146\169\240\159\143\187') do
    table.insert(clusters, a)
@@ -1125,7 +1125,7 @@ for idx, value in ipairs({ 1, 8 }) do
    assert(clusters[idx] == value)
 end
 
--- pictographic + modifier + ZWJ + non-pictographic: grapheme_extend_scan
+-- pictographic + modifier + ZWJ + non-pictographic: luG_extendscan
 -- sees a ZWJ whose following codepoint is not pictographic
 clusters = {}
 for a, b in utf8.grapheme_indices('\240\159\146\169\240\159\143\187\226\128\141a') do
