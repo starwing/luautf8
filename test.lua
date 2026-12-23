@@ -411,6 +411,8 @@ assert_error(function() E "\255" end, "invalid UTF%-8 code")
 -- escape values are limited to U+10FFFF; larger ones used to abort on an
 -- assert, produce invalid UTF-8 or wrap around modulo 2^32
 assert(get_codes(E "%x{10FFFF}%1114111%x{000000000041}") == '1114111 1114111 65')
+-- hex digits may be lowercase
+assert(get_codes(E "%x{ff}%xfe%x{aF}") == '255 254 175')
 assert_error(function() E "%x{110000}" end, "escape value out of range")
 assert_error(function() E "%1114112" end, "escape value out of range")
 assert_error(function() E "%x{FFFFFFFF}" end, "escape value out of range")
@@ -423,6 +425,13 @@ assert_error(function() E "%x{1中}" end, "invalid escape '中'")
 assert_error(function() E "%{1\0}" end, "invalid escape '<\\0>'")
 assert_error(function() E "%{1\255}" end, "invalid escape '<\\255>'")
 assert_error(function() E "%u\128" end, "invalid escape '<\\128>'")
+-- printable characters run from space to "~" and from U+00A0
+assert_error(function() E "%{1 }" end, "invalid escape ' '")
+assert_error(function() E "%{1\31}" end, "invalid escape '<\\31>'")
+assert_error(function() E "%{1~}" end, "invalid escape '~'")
+assert_error(function() E "%{1\127}" end, "invalid escape '<\\127>'")
+assert_error(function() E "%{1\194\159}" end, "invalid escape '<\\194>'") -- U+009F
+assert_error(function() E "%{1\194\160}" end, "invalid escape '\194\160'") -- U+00A0
 -- %x and %u need digits at the end of the input too, as documented
 for _, e in ipairs { "%x", "%X", "%u", "%U", "a%x" } do
    assert_error(function() E(e) end, "invalid escape: expected digit")
