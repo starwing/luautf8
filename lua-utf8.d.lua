@@ -276,7 +276,8 @@ function utf8.isvalid(s) end
 --- @return boolean was_valid
 function utf8.clean(s, replacement) end
 
---- Returns the byte position of the first invalid byte sequence, or nil.
+--- Returns the byte position of the first invalid byte sequence from byte i
+--- (default 1; negative counts from the end, clamped to the start), or nil.
 --- If byte i is inside a character, i itself is reported as invalid.
 --- @param s string
 --- @param i? integer

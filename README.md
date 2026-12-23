@@ -370,9 +370,9 @@ local clean, valid = utf8.clean("你好")
 
 ### `utf8.invalidoffset(s [, i]) --> position`
 
-Returns the byte position `position` within `s` of the first invalid UTF-8 byte sequence (1 is the first byte of the string). If `s` is a valid UTF-8 string, returns `nil`. The default for `i` is 1. The optional numeric argument `i` specifies where to start the search and can be negative.
+Returns the byte position `position` within `s` of the first invalid UTF-8 byte sequence (1 is the first byte of the string). If `s` is a valid UTF-8 string, returns `nil`. The optional `i` is the byte position where the search starts; the default is 1. A negative `i` counts from the end of the string, and if it is before the start of the string, the search starts at byte 1. If `i` is past the end of the string, the result is `nil`.
 
-`i` is a byte position. If it falls inside a character, the search starts at a continuation byte, so `i` itself is reported as invalid, just as `utf8.len(s, i)` reports it.
+If `i` falls inside a character, the search starts at a continuation byte, so `i` itself is reported as invalid, just as `utf8.len(s, i)` reports it.
 
 **Example:**
 
