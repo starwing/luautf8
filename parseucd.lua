@@ -1,17 +1,18 @@
 -- generate useful data from Unicode Character Database.
 -- you should have these files in UCD folder in current path:
---   - UCD\CaseFolding.txt
---   - UCD\DerivedCoreProperties.txt
---   - UCD\DerivedNormalizationProps.txt
---   - UCD\EastAsianWidth.txt
---   - UCD\emoji\emoji-data.txt
---   - UCD\auxiliary\GraphemeBreakProperty.txt
---   - UCD\HangulSyllableType.txt
---   - UCD\IndicSyllabicCategory.txt
---   - UCD\PropList.txt
---   - UCD\UnicodeData.txt
+--   - UCD/CaseFolding.txt
+--   - UCD/DerivedCoreProperties.txt
+--   - UCD/DerivedNormalizationProps.txt
+--   - UCD/EastAsianWidth.txt
+--   - UCD/emoji/emoji-data.txt
+--   - UCD/auxiliary/GraphemeBreakProperty.txt
+--   - UCD/HangulSyllableType.txt
+--   - UCD/IndicSyllabicCategory.txt
+--   - UCD/PropList.txt
+--   - UCD/UnicodeData.txt
 --
---  files can be downloaded at: http://unicode.org/Public/UCD/latest/UCD/
+--  the committed unidata.h is generated from Unicode 17.0.0, whose files
+--  are at https://www.unicode.org/Public/17.0.0/ucd/ (also as UCD.zip)
 
 
 local function parse_UnicodeData()
