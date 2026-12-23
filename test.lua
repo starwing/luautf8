@@ -598,6 +598,15 @@ do
    pos, remain = utf8.widthlimit(amb_str, 3, nil, nil, 2) -- ambiwidth=2
    assert(pos == 2 and remain == 1)                       -- 1 ambiguous (2 width), 1 remain
 
+   -- a negative limit uses ambiwidth too
+   pos, remain = utf8.widthlimit(amb_str, -3, nil, nil, 2)
+   assert(pos == 5 and remain == -1)                      -- "ab", the next "¡" is too wide
+   pos, remain = utf8.widthlimit(amb_str, -4, nil, nil, 2)
+   assert(pos == 3 and remain == 0)                       -- "¡ab"
+   -- when the whole string fits, a mark at its start is included
+   pos, remain = utf8.widthlimit(E "%x{301}abc", -10)
+   assert(pos == 1 and remain == -7)
+
    -- Edge cases
    pos, remain = utf8.widthlimit("", 5)
    assert(pos == 0 and remain == 5) -- Empty string
@@ -671,6 +680,8 @@ end
 -- widthindex counts characters from byte position i, and returns only idx
 -- when the string is narrower than width
 assert(utf8.widthindex("你好world", 3, 4) == 2)
+assert(utf8.widthindex("你好world", 3, 7) == 3)
+assert(utf8.widthindex("abcdef", 10, 1, 3) == 3) -- j ends the string early
 assert(utf8.widthindex("abcdef", 10) == 6 and select('#', utf8.widthindex("abcdef", 10)) == 1)
 assert(select('#', utf8.widthindex("abcdef", 6)) == 3)
 
