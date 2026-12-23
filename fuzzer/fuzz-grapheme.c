@@ -90,7 +90,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 	int32_t usize = 0;
 	UConverter *icu_converter = NULL;
 	UBreakIterator *bi = NULL;
-	uint32_t p = 0;
+	int32_t p = 0;
 
 	if (valid_utf8) {
 		UErrorCode errcode = U_ZERO_ERROR;
