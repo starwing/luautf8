@@ -82,7 +82,7 @@ assert(f('aaab', 'a-') == '')
 assert(f('aaa', '^.-$') == 'aaa')
 assert(f('aabaaabaaabaaaba', 'b.*b') == 'baaabaaabaaab')
 assert(f('aabaaabaaabaaaba', 'b.-b') == 'baaab')
--- min_expand returns NULL when the minimal repetition cannot match at all
+-- luM_minexpand returns NULL when the minimal repetition cannot match at all
 assert(utf8.find('abbd', 'b-c') == nil)
 assert(utf8.match('abcABC', '%u+') == 'ABC')
 -- error paths in pattern matching
