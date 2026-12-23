@@ -305,6 +305,17 @@ do
    assert_table_equal({ utf8.len(s) }, { nil, 1 }, 1, 2)
 end
 
+-- utf8.len counts the characters that start in bytes i to j
+do
+   local s = "你好world"
+   assert(utf8.len(s, 4, 6) == 1 and utf8.len(s, 1, 4) == 2)
+   assert(utf8.len(s, 7) == 5 and utf8.len(s, -5) == 5)
+   assert_table_equal({ utf8.len(s, 2) }, { nil, 2 }, 1, 2)
+   -- surrogates and code points above U+10FFFF are invalid
+   assert_table_equal({ utf8.len("a\237\160\128") }, { nil, 2 }, 1, 2)
+   assert_table_equal({ utf8.len("\244\144\128\128") }, { nil, 1 }, 1, 2)
+end
+
 
 -- test compose
 local function assert_fail(f, patt)
