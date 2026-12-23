@@ -51,6 +51,11 @@ const size_t utf16_code_unit_len(const unsigned char *s, size_t byte_len) {
 	return result;
 }
 
+static bool is_cont(uint8_t c)
+{
+	return (c & 0xC0) == 0x80;
+}
+
 /* Adapted from source code for PostgreSQL ICU extension */
 static int32_t icu_to_uchar(UConverter *icu_converter, UChar **buff_uchar, const char *buff, int32_t nbytes)
 {
@@ -75,6 +80,14 @@ static int32_t icu_to_uchar(UConverter *icu_converter, UChar **buff_uchar, const
 
 int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 {
+	/* The first two bytes give i and j, from -128 to 127 */
+	int i = 1, j = -1;
+	if (Size >= 2) {
+		i = (int8_t)*Data++;
+		j = (int8_t)*Data++;
+		Size -= 2;
+	}
+
 	/*
 	printf("(%zu): ", Size);
 	for (unsigned int i = 0; i < Size; i++)
@@ -82,21 +95,40 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 	printf("\n");
 	*/
 
-	/* We can only compare with the results from ICU if the entire string was valid UTF-8;
+	/* Resolve i and j as grapheme_indices does. It raises at once if
+	 * they are out of bounds, or if a non-empty range splits a character */
+	int from = i >= 0 ? i : (-i > (int)Size ? 0 : (int)Size + i + 1);
+	int to = j >= 0 ? j : (-j > (int)Size ? 0 : (int)Size + j + 1);
+	bool bad_range = from < 1 || to > (int)Size || (from <= to &&
+		(is_cont(Data[from - 1]) || (to < (int)Size && is_cont(Data[to]))));
+
+	lua_getglobal(L, "utf8");
+	lua_getfield(L, -1, "grapheme_indices");
+	lua_pushlstring(L, (const char*)Data, Size);
+	lua_pushinteger(L, i);
+	lua_pushinteger(L, j);
+	int err = lua_pcall(L, 3, 1, 0);
+	assert(!err == !bad_range);
+
+	/* The clusters cover the n bytes at s */
+	const uint8_t *s = err ? Data : Data + from - 1;
+	int n = err || from > to ? 0 : to - from + 1;
+
+	/* We can only compare with the results from ICU if the range was valid UTF-8;
 	 * ICU needs to convert the entire string to codepoints before operationg on it,
 	 * and it can only do that if it's valid UTF-8 */
-	bool valid_utf8 = php_mbstring_check_utf8((unsigned char*)Data, Size);
+	bool valid_utf8 = php_mbstring_check_utf8((unsigned char*)s, n);
 
 	bool compare = false; /* whether to compare with ICU */
 	UChar *ubuff = NULL;
 	int32_t usize = 0;
 	int32_t p = 0;
-	int32_t u = 0; /* UTF-16 offset of byte offset b */
-	int b = 0; /* end of the last cluster */
+	int32_t u = 0; /* UTF-16 offset of byte offset b in the range */
+	int b = s - Data; /* end of the last cluster */
 
-	if (valid_utf8) {
+	if (!err && valid_utf8) {
 		UErrorCode errcode = U_ZERO_ERROR;
-		usize = icu_to_uchar(icu_converter, &ubuff, (const char*)Data, Size);
+		usize = icu_to_uchar(icu_converter, &ubuff, (const char*)s, n);
 		compare = icu_same_unicode();
 		errcode = U_ZERO_ERROR;
 
@@ -115,13 +147,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 		p = ubrk_first(bi);
 	}
 
-	lua_getglobal(L, "utf8");
-	lua_getfield(L, -1, "grapheme_indices");
-	lua_pushlstring(L, (const char*)Data, Size);
-	int err = lua_pcall(L, 1, 1, 0);
-	/* grapheme_indices raises at once if Data starts with a continuation byte */
-	assert(!err || !valid_utf8);
-
 	while (!err) {
 		lua_pushvalue(L, -1); // duplicate iterator (on top of stack)
 		int err = lua_pcall(L, 0, 2, 0);
@@ -132,7 +157,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 
 		if (lua_isnil(L, -1)) {
 			/* Finished iteration */
-			assert(b == Size);
+			assert(b == s - Data + n);
 			if (compare) {
 				p = ubrk_next(bi);
 				assert(p == UBRK_DONE);
@@ -145,7 +170,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 			int end = lua_tonumber(L, -1);
 			lua_pop(L, 2);
 			/* Each cluster starts where the last one ended */
-			assert(start == b + 1 && start <= end && end <= Size);
+			assert(start == b + 1 && start <= end && end <= s - Data + n);
 			if (compare) {
 				/* start and end are byte offsets, p is a UTF-16 offset */
 				assert(p == u);
