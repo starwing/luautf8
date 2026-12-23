@@ -15,7 +15,7 @@
 #include "icu-common.h"
 
 lua_State *L;
-UConverter *icu_converter;
+UConverter *conv;
 UBreakIterator *bi;
 
 /* From PHP codebase */
@@ -128,7 +128,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 
 	if (!err && valid_utf8) {
 		UErrorCode errcode = U_ZERO_ERROR;
-		usize = icu_to_uchar(icu_converter, &ubuff, (const char*)s, n);
+		usize = icu_to_uchar(conv, &ubuff, (const char*)s, n);
 		compare = icu_same_unicode();
 		errcode = U_ZERO_ERROR;
 
@@ -200,7 +200,7 @@ int LLVMFuzzerInitialize(int *argc, char ***argv)
 	lua_setglobal(L, "utf8");
 
 	UErrorCode errcode = U_ZERO_ERROR;
-	icu_converter = ucnv_open("utf8", &errcode);
+	conv = ucnv_open("utf8", &errcode);
 	if (U_FAILURE(errcode)) {
 		printf("Error from ucnv_open: %s\n", u_errorName(errcode));
 		assert(0);
