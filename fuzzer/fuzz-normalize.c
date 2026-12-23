@@ -87,6 +87,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 	if (err) {
 		/* utf8.isnfc raised an error */
 		assert(!valid_utf8);
+		assert(strstr(lua_tostring(L, -1), "string is not valid UTF-8"));
 	} else {
 		assert(lua_isboolean(L, -1));
 		int was_nfc = lua_toboolean(L, -1);
@@ -116,9 +117,10 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 	lua_pushlstring(L, (const char*)Data, Size);
 	err = lua_pcall(L, 1, 2, 0);
 
+	/* utf8.normalize_nfc raises on any invalid UTF-8 */
+	assert(!err == valid_utf8);
 	if (err) {
-		/* utf8.nfc_normalize raised an error */
-		assert(!valid_utf8);
+		assert(strstr(lua_tostring(L, -1), "string is not valid UTF-8"));
 	} else {
 		assert(lua_isboolean(L, -1));
 		int was_already_nfc = lua_toboolean(L, -1);
@@ -126,8 +128,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 		assert(lua_isstring(L, -2));
 		size_t str_len;
 		const char *str = lua_tolstring(L, -2, &str_len);
-
-		assert(valid_utf8 || !was_already_nfc);
 
 		if (compare) {
 			UErrorCode errcode = U_ZERO_ERROR;
