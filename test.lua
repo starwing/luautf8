@@ -907,7 +907,9 @@ end
 -- This is an official set of test cases for Unicode normalization
 -- Provided by the Unicode Consortium
 local normalization_test_cases = {}
-local f = assert(io.open('NormalizationTest.txt', 'r'))
+-- the Unicode test files sit next to this script
+local dir = arg and arg[0]:match "^(.*[/\\])" or ""
+local f = assert(io.open(dir .. 'NormalizationTest.txt', 'r'))
 for line in f:lines() do
    if not line:match("^#") and not line:match("^@") then
       local src, nfc, nfd = line:match "([%w%s]+);([%w%s]+);([%w%s]+)"
@@ -915,6 +917,7 @@ for line in f:lines() do
          { src = parse_codepoints(src), nfc = parse_codepoints(nfc), nfd = parse_codepoints(nfd) })
    end
 end
+f:close()
 
 
 -- test isnfc
@@ -1046,7 +1049,7 @@ assert(nfc_was)
 
 -- Official set of test cases for grapheme cluster segmentation, provided by Unicode Consortium
 local grapheme_test_cases = {}
-f = assert(io.open('GraphemeBreakTest.txt', 'r'))
+f = assert(io.open(dir .. 'GraphemeBreakTest.txt', 'r'))
 for line in f:lines() do
    if not line:match("^#") and not line:match("^@") then
       local line = line
@@ -1066,6 +1069,7 @@ for line in f:lines() do
       table.insert(grapheme_test_cases, { str = table.concat(clusters), clusters = clusters })
    end
 end
+f:close()
 
 
 -- test grapheme_indices
