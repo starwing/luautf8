@@ -339,6 +339,9 @@ do
    -- README example: lax mode reverses each code point on its own
    assert(utf8.reverse("e\204\129x") == "xe\204\129")
    assert(utf8.reverse("e\204\129x", true) == "x\204\129e")
+   -- U+0300 is the first combining mark; U+02FF before it is not one
+   assert(utf8.reverse("e\204\128x") == "xe\204\128")
+   assert(utf8.reverse("e\203\191x") == "x\203\191e")
    -- combining marks with no base character before them are kept
    assert(utf8.reverse("\204\129") == "\204\129")
    assert(utf8.reverse("\204\129\204\162ab") == "ba\204\129\204\162")
