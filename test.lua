@@ -377,6 +377,11 @@ do
    assert(#t == 2 and t[2] == 0xD800)
    assert_error(function() for _ in utf8.codes("a\255b", true) do end end, "invalid UTF%-8 code")
 end
+-- the edges of the code point checks
+assert(utf8.codepoint(utf8.char(0xD7FF)) == 0xD7FF and utf8.codepoint(utf8.char(0xE000)) == 0xE000)
+assert_error(function() utf8.codepoint("\237\191\191") end, "invalid UTF%-8 code") -- U+DFFF
+assert(utf8.codepoint(utf8.char(0x7FFFFFFF), 1, 1, true) == 0x7FFFFFFF)
+assert(utf8.width(0) == 1 and utf8.lower(0) == 0 and utf8.upper(0) == 0)
 
 -- test escape
 assert_error(function() E "%{1a1}" end, "invalid escape 'a'")
@@ -792,6 +797,11 @@ end
 
 assert(not utf8.isvalid("\255")) -- illegal byte 0xFF
 assert(not utf8.isvalid("abc\254def")) -- illegal byte 0xFE
+assert(not utf8.isvalid("\245\128\128\128")) -- illegal byte 0xF5
+-- the shortest sequences that are not overlong, and the last code point
+assert(utf8.isvalid("\224\160\128") and not utf8.isvalid("\224\159\191"))         -- U+0800
+assert(utf8.isvalid("\240\144\128\128") and not utf8.isvalid("\240\143\191\191")) -- U+10000
+assert(utf8.isvalid("\244\143\191\191"))                                          -- U+10FFFF
 
 assert(not utf8.isvalid("123 \223")) -- truncated code unit 0xDF
 assert(not utf8.isvalid("123 \239\191")) -- truncated code unit 0xEF BF
