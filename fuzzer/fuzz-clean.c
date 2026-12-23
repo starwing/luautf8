@@ -16,36 +16,36 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 	lua_getglobal(L, "utf8");
 	lua_getfield(L, -1, "clean");
 
-	const char *orig_data = (const char*)Data;
-
-	uint8_t *Comma = memchr(Data, ',', Size);
+	/* The first byte gives the length of the replacement string, which
+	 * follows it: 0 to 15 bytes, or no replacement argument for 0xFF */
 	const char *repl = NULL;
-	size_t repl_len;
-
-	if (Comma) {
-		/* We will pass two arguments (the 2nd one is optional) */
-		lua_pushlstring(L, (const char*)Data, Comma - Data);
-		Size -= Comma - Data + 1;
-		Data = Comma + 1;
-		repl = (const char*)Data;
-		repl_len = Size;
+	size_t repl_len = 0;
+	if (Size > 0) {
+		uint8_t k = *Data++;
+		Size--;
+		if (k != 0xFF) {
+			repl_len = k % 16 < Size ? k % 16 : Size;
+			repl = (const char*)Data;
+			Data += repl_len;
+			Size -= repl_len;
+		}
 	}
 
-	lua_pushlstring(L, (const char*)Data, Size);
-
-	size_t input_len;
-	lua_tolstring(L, Comma ? -2 : -1, &input_len);
+	const char *orig_data = (const char*)Data;
+	size_t input_len = Size;
+	lua_pushlstring(L, orig_data, input_len);
+	if (repl)
+		lua_pushlstring(L, repl, repl_len);
 
 	/*
-	const char *dbg = lua_tostring(L, Comma ? -2 : -1);
 	printf("Input length = %zu\n", input_len);
 	printf("Input = ");
 	for (int i = 0; i < input_len; i++)
-		printf("%02x", dbg[i] & 0xFF);
+		printf("%02x", orig_data[i] & 0xFF);
 	printf("\n");
 	*/
 
-	int err = lua_pcall(L, Comma ? 2 : 1, 2, 0);
+	int err = lua_pcall(L, repl ? 2 : 1, 2, 0);
 	/* printf("Err = %x\n", err); */
 
 	if (err) {
