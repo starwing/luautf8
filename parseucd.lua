@@ -330,17 +330,31 @@ local function get_ucd(cp, ucd)
     return data
 end
 
+-- lutf8lib.c binary-searches every table, so its rows must be sorted and disjoint
+local function row_checker(name)
+    local prev = -1
+    return function(first, last, step)
+        assert(first > prev and first <= last and (step or 1) >= 1,
+            ("%s_table: row 0x%X..0x%X is unsorted, overlapping or has step 0"):format(name, first, last))
+        prev = last
+    end
+end
+
 local function write_ranges(name, ranges)
+    local check = row_checker(name)
     io.write("UD_STATIC range_table " .. name .. "_table[] = {\n")
     for _, r in ipairs(ranges) do
+        check(r.first, r.last, r.step)
         io.write(("    { 0x%X, 0x%X, %d },\n"):format(r.first, r.last, r.step or 1))
     end
     io.write "};\n\n"
 end
 
 local function write_convtable(name, conv)
+    local check = row_checker(name)
     io.write("UD_STATIC conv_table " .. name .. "_table[] = {\n")
     for _, c in ipairs(conv) do
+        check(c.first, c.last, c.step)
         io.write(("    { 0x%X, 0x%X, %d, %d },\n"):format(
             c.first, c.last, c.step or 1, c.offset))
     end
@@ -348,12 +362,14 @@ local function write_convtable(name, conv)
 end
 
 local function write_canon_cls_table(name, ucd)
+    local check = row_checker(name)
     io.write("UD_STATIC type_table " .. name .. "_table[] = {\n")
     local start, prev = { canon_cls = 0 }, { canon_cls = 0, cp = -1 }
     for _, data in ipairs(ucd) do
         -- a gap (unassigned code points, class 0) also ends a range
         if data.canon_cls ~= prev.canon_cls or data.cp > prev.cp + 1 then
             if prev.canon_cls ~= 0 then
+                check(start.cp, prev.cp)
                 io.write(("    { 0x%X, 0x%X, %d },\n"):format(start.cp, prev.cp, prev.canon_cls))
             end
             start = data
@@ -361,6 +377,7 @@ local function write_canon_cls_table(name, ucd)
         prev = data
     end
     if prev.canon_cls ~= 0 then
+        check(start.cp, prev.cp)
         io.write(("    { 0x%X, 0x%X, %d },\n"):format(start.cp, prev.cp, prev.canon_cls))
     end
     io.write "};\n\n"
@@ -385,9 +402,11 @@ local function write_combine_table(name, tbl)
         return hash(table.unpack(a.decomposition)) < hash(table.unpack(b.decomposition))
     end)
 
+    local check = row_checker(name)
     io.write("UD_STATIC combine_table " .. name .. "_table[] = {\n")
     for _, c in ipairs(tbl) do
         local cp1, cp2 = table.unpack(c.decomposition)
+        check(hash(cp1, cp2), hash(cp1, cp2))
         io.write(("    { 0x%X, 0x%X, 0x%X, 0x%X },\n"):format(hash(cp1, cp2), cp1, cp2, c.cp))
     end
     io.write "};\n\n"
@@ -397,8 +416,10 @@ local function write_decompose_table(name, tbl, ucd)
     table.sort(tbl, function(a, b)
         return a.cp < b.cp
     end)
+    local check = row_checker(name)
     io.write("UD_STATIC decompose_table " .. name .. "_table[] = {\n")
     for _, c in ipairs(tbl) do
+        check(c.cp, c.cp)
         local cp1, cp2 = table.unpack(c.decomposition)
         local data = get_ucd(cp2, ucd)
         io.write(("    { 0x%X, 0x%X, 0x%X, %d },\n"):format(c.cp, cp1, cp2, data.canon_cls))
@@ -407,15 +428,18 @@ local function write_decompose_table(name, tbl, ucd)
 end
 
 local function write_type_table(name, conv)
+    local check = row_checker(name)
     io.write("UD_STATIC type_table " .. name .. "_table[] = {\n")
     for _, c in ipairs(conv) do
         if c.step and c.step ~= 1 then
             local i = c.first
             while i <= c.last do
+                check(i, i)
                 io.write(("    { 0x%X, 0x%X, %s },\n"):format(i, i, c.offset))
                 i = i + c.step
             end
         else
+            check(c.first, c.last)
             io.write(("    { 0x%X, 0x%X, %s },\n"):format(c.first, c.last, c.offset))
         end
     end
@@ -654,8 +678,10 @@ do
 
     io.input "UCD/DerivedNormalizationProps.txt"
     local qc_list, qc_values = parse_NormalizationProps('NFC_QC', ucd)
+    local check = row_checker("nfc_quickcheck")
     for _, cp in ipairs(qc_list) do
         local data = get_ucd(cp, ucd)
+        check(data.cp, data.cp)
         local decomp = data.decomposition
         if decomp then
             -- NFC_QC=M characters are NFC on their own, so they need their own
