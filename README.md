@@ -471,8 +471,9 @@ end
 ### Other
 
 - Added `lua-utf8.d.lua` type definitions for LuaLS.
-- `unidata.h` can be compiled with `-DUD_STATIC` to keep the Unicode tables
-  private to the translation unit.
+- The Unicode tables in `unidata.h` are `static` by default; define
+  `UD_STATIC` to replace that storage class, for example `-DUD_STATIC=` to
+  give the tables external linkage.
 - Fixed MSVC 2026 conversion warnings and a missing `<limits.h>` include.
 
 > Note: 0.2.1 was published through LuaRocks only (no GitHub release). It
