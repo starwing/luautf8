@@ -121,6 +121,7 @@ local function parse_EastAsianWidth()
         end
     end
 
+    assert(#wide > 0 and #ambi > 0, "no wide or ambiguous code points")
     return wide, ambi
 end
 
@@ -136,6 +137,7 @@ local function parse_CaseFolding()
             end
         end
     end
+    assert(#mapping > 0, "no case foldings")
     return mapping
 end
 
@@ -162,6 +164,15 @@ local function parse_PropList(f)
         end
     end
 
+    if #ranges == 0 then
+        local names = {}
+        if type(arg) == 'table' then
+            for name in pairs(arg) do names[#names + 1] = name end
+        else
+            names[1] = tostring(arg)
+        end
+        error("no code point has " .. table.concat(names, " or "))
+    end
     table.sort(ranges)
     return ranges, lookup
 end
@@ -182,6 +193,7 @@ local function parse_HangulSyllableType()
         end
     end
 
+    assert(#ranges > 0, "no Hangul syllable types")
     table.sort(ranges, function(a, b) return a.cp < b.cp end)
     return ranges
 end
@@ -207,6 +219,7 @@ local function parse_NormalizationProps(prop, ucd)
         end
     end
 
+    assert(#codepoints > 0, "no code point has " .. prop)
     table.sort(codepoints)
     return codepoints, values
 end
