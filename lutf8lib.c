@@ -1594,38 +1594,27 @@ static int luM_suffix(lu_MatchState *ms, lu_Slice item, const char **pp) {
     }
 }
 
-static int luM_default(lu_MatchState *ms, const char *p, const char **pp) {
-    const char *ep = luM_classend(ms, p);
-    lu_Slice    item = lu_newslice(p, ep - p);
-    if (!luM_single(ms, ms->cur, item)) {
-        if (*ep == '*' || *ep == '?' || *ep == '-')
-            return (*pp = ep + 1), LU_INIT;
-        return LU_FAIL;
-    }
-    return luM_suffix(ms, item, pp);
-}
-
 static int luM_step(lu_MatchState *ms, const char *p, const char **pp) {
-    const char *prev_p;
-    utfint      ch = 0, esc_ch = 0;
+    utfint      ch = 0, ech = 0;
+    const char *op, *ep;
+    lu_Slice    item;
     int         r;
     luU_decodechecked(ms->L, p, &ch);
-    switch (ch) {
-    case '(':
-    case ')':
-    case '$':
+    switch (ch) { /* clang-format off */
+    case '(': case ')': case '$': /* clang-format on */
         /* LU_DFLT is resolved here, so callers never see it */
-        if ((r = luM_basic(ms, p, ch)) == LU_DFLT)
-            return luM_default(ms, p, pp);
-        return r;
+        if ((r = luM_basic(ms, p, ch)) != LU_DFLT) return r;
+        break;
     case LU_ESC:
-        prev_p = p;
-        p = luU_decodechecked(ms->L, p + 1, &esc_ch);
-        if ((r = luM_escaped(ms, &p, esc_ch)) != LU_DFLT) return (*pp = p), r;
-        p = prev_p;
-        return luM_default(ms, p, pp);
-    default: return luM_default(ms, p, pp);
+        op = p, p = luU_decodechecked(ms->L, p + 1, &ech);
+        if ((r = luM_escaped(ms, &p, ech)) != LU_DFLT) return (*pp = p), r;
+        p = op;
+        break;
     }
+    ep = luM_classend(ms, p), item = lu_newslice(p, ep - p);
+    if (luM_single(ms, ms->cur, item)) return luM_suffix(ms, item, pp);
+    if (*ep == '*' || *ep == '?' || *ep == '-') return (*pp = ep + 1), LU_INIT;
+    return LU_FAIL;
 }
 
 static const char *luM_match(lu_MatchState *ms, const char *p) {
