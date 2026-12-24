@@ -732,6 +732,12 @@ static const char *luU_decodechecked(lua_State *L, const char *p, utfint *pv) {
     return p;
 }
 
+static const char *luU_decodestrict(lua_State *L, const char *p, utfint *pv) {
+    p = luU_decodechecked(L, p, pv);
+    if (luU_invalidcp(*pv)) luaL_error(L, "invalid UTF-8 code");
+    return p;
+}
+
 static void luL_addutf8char(luaL_Buffer *B, utfint ch) {
     char   buff[LU_BUFFSZ];
     size_t n = luU_encode(buff, ch);
@@ -1164,7 +1170,7 @@ static int luW_string(lua_State *L) {
     ambi = luW_opt(L, 4, &def);
     while (s < e) {
         utfint ch = 0;
-        s = luU_decodechecked(L, s, &ch);
+        s = luU_decodestrict(L, s, &ch);
         width += luW_width(ch, ambi, def);
     }
     return lua_pushinteger(L, width), 1;
@@ -1191,7 +1197,7 @@ static int Lutf8_widthindex(lua_State *L) {
     const char *s = r.s, *e = r.e;
     for (idx = 0; s < e; ++idx, width -= chwidth) {
         utfint ch = 0;
-        s = luU_decodechecked(L, s, &ch);
+        s = luU_decodestrict(L, s, &ch);
         chwidth = luW_width(ch, ambi, def);
         if (width <= chwidth) {
             lua_pushinteger(L, idx + 1);
@@ -1210,14 +1216,14 @@ static int Lutf8_widthlimit(lua_State *L) {
     utfint      ch;
     if (width >= 0) {
         for (; s < e; s = n, width -= chwidth) {
-            n = luU_decodechecked(L, s, &ch);
+            n = luU_decodestrict(L, s, &ch);
             chwidth = luW_width(ch, ambi, def);
             if (width < chwidth) break;
         }
         lua_pushinteger(L, s - h);
     } else {
         for (base = e; s < e && width != 0; e = n, width += chwidth) {
-            luU_decodechecked(L, n = luU_prev(s, e), &ch);
+            luU_decodestrict(L, n = luU_prev(s, e), &ch);
             chwidth = luW_width(ch, ambi, def);
             if (width + chwidth > 0) break;
             if (chwidth != 0) base = n;

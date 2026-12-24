@@ -544,6 +544,14 @@ do
    assert_error(function() utf8.width("héllo", -7) end, "initial position out of bounds")
    assert_error(function() utf8.width("héllo", 1, 7) end, "final position out of bounds")
    assert_error(function() utf8.width("a\255b") end, "invalid UTF%-8 code")
+   -- surrogates and code points above U+10FFFF are invalid in strings, as in utf8.lower
+   for _, bad in ipairs { "\237\160\128", "\244\144\128\128" } do
+      assert_error(function() utf8.width("a" .. bad) end, "invalid UTF%-8 code")
+      assert_error(function() utf8.widthindex(bad, 1) end, "invalid UTF%-8 code")
+      assert_error(function() utf8.widthlimit(bad, 1) end, "invalid UTF%-8 code")
+      assert_error(function() utf8.widthlimit(bad, -1) end, "invalid UTF%-8 code")
+   end
+   assert(utf8.width(0xD800) == 1) -- a number is a code point, as for utf8.lower
 
    -- Type errors
    --- @diagnostic disable-next-line: param-type-mismatch
