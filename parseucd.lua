@@ -38,7 +38,8 @@ local function parse_UnicodeData()
 
     local last_data
 
-    for line in io.lines() do
+    for ln in io.lines() do
+        local line = ln:gsub("\r$", "")
         local scp, name, gc, canon_cls, bidi_class, decomposition, _, _, _, _, _, _, um, lm, tm = line:match(patt)
         assert(scp, line)
         local cp = tonumber(scp, 16)
@@ -88,23 +89,26 @@ local function parse_UnicodeData()
     return ucd
 end
 
+-- split a "XXXX..YYYY ; Value ; More  # comment" line into its first and last
+-- code points and "Value; More"; nothing for a blank or comment line
+local function parse_line(ln)
+    local line = ln:gsub("#.*$", ""):match "^%s*(.-)[%s;]*$"
+    if line == "" then return end
+    local first, last, value = line:match "^(%x+)%.%.(%x+)%s*;%s*(.-)$"
+    if not first then
+        first, value = line:match "^(%x+)%s*;%s*(.-)$"
+        last = first
+    end
+    assert(first and value ~= "", ln)
+    return tonumber(first, 16), tonumber(last, 16), (value:gsub("%s*;%s*", "; "))
+end
+
 local function parse_EastAsianWidth()
     local wide, ambi = {}, {}
 
     for ln in io.lines() do
-        local line = ln:gsub("%s*%#.*$", "")
-        if line ~= "" then
-            local sfirst, slast, mark
-            sfirst, mark = line:match "^(%x+)%s*%;%s*(%w+)$"
-            if sfirst then
-                slast = sfirst
-            else
-                sfirst, slast, mark = line:match "^(%x+)%.%.(%x+)%s*%;%s*(%w+)$"
-                assert(sfirst, line)
-            end
-
-            local first, last = tonumber(sfirst, 16), tonumber(slast, 16)
-
+        local first, last, mark = parse_line(ln)
+        if first then
             if mark == 'W' or mark == 'F' then
                 for i = first, last do
                     wide[#wide + 1] = i
@@ -123,14 +127,12 @@ end
 local function parse_CaseFolding()
     local mapping = {}
     for ln in io.lines() do
-        local line = ln:gsub("%s*%#.*$", "")
-        if line ~= "" then
-            local scp, class, smcp = line:match "^%s*(%x+)%s*;%s*(%w+)%s*;%s*(%x+)"
-            assert(scp, line)
+        local cp, _, value = parse_line(ln)
+        if cp then
+            local class, smcp = value:match "^(%w+); (%x+)"
+            assert(class, ln)
             if class == 'C' or class == 'S' then
-                local cp = tonumber(scp, 16)
-                local mcp = tonumber(smcp, 16)
-                mapping[#mapping + 1] = { cp = cp, mapping = mcp }
+                mapping[#mapping + 1] = { cp = cp, mapping = tonumber(smcp, 16) }
             end
         end
     end
@@ -149,26 +151,12 @@ local function parse_PropList(f)
     end
 
     for ln in io.lines() do
-        local line = ln:gsub("%s*%#.*$", "")
-        if line ~= "" then
-            local first, last, mark
-            first, mark = line:match "^(%x+)%s*%;%s*([%w%s_;]+)%s*$"
-            if first then
-                last = first
-            else
-                first, last, mark = line:match "^(%x+)%.%.(%x+)%s*%;%s*([%w%s_;]+)%s*$"
-                assert(first, line)
-            end
-
-            first = tonumber(first, 16)
-            last = tonumber(last, 16)
-
-            if f(mark) then
-                for i = first, last do
-                    if not lookup[i] then
-                        lookup[i] = true
-                        ranges[#ranges + 1] = i
-                    end
+        local first, last, mark = parse_line(ln)
+        if first and f(mark) then
+            for i = first, last do
+                if not lookup[i] then
+                    lookup[i] = true
+                    ranges[#ranges + 1] = i
                 end
             end
         end
@@ -183,20 +171,8 @@ local function parse_HangulSyllableType()
     local lookup = {}
 
     for ln in io.lines() do
-        local line = ln:gsub("%s*%#.*$", "")
-        if line ~= "" then
-            local first, last, mark
-            first, mark = line:match "^(%x+)%s*%;%s*([%w%s_;]+)%s*$"
-            if first then
-                last = first
-            else
-                first, last, mark = line:match "^(%x+)%.%.(%x+)%s*%;%s*([%w%s_;]+)%s*$"
-                assert(first, line)
-            end
-
-            first = tonumber(first, 16)
-            last = tonumber(last, 16)
-
+        local first, last, mark = parse_line(ln)
+        if first then
             for i = first, last do
                 if not lookup[i] then
                     lookup[i] = true
