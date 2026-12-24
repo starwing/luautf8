@@ -259,8 +259,8 @@ function utf8.fold(s) end
 --- Compares a and b after simple case folding, code point by code point:
 --- -1 if a sorts first, 0 if equal after folding, 1 if b sorts first.
 --- Numbers are converted to strings.
---- @param a string
---- @param b string
+--- @param a string|number
+--- @param b string|number
 --- @return -1|0|1
 function utf8.ncasecmp(a, b) end
 
