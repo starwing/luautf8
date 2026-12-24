@@ -297,6 +297,8 @@ StatementMacros:
   - QT_REQUIRE_VERSION
   - lu_categories
   - lu_converters
+  - lu_rangeentries
+  - lu_pointsearches
 TableGenBreakInsideDAGArg: DontBreak
 TabWidth: 8
 UseTab: Never

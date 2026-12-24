@@ -331,7 +331,7 @@ local function get_ucd(cp, ucd)
 end
 
 local function write_ranges(name, ranges)
-    io.write("UD_STATIC struct range_table " .. name .. "_table[] = {\n")
+    io.write("UD_STATIC range_table " .. name .. "_table[] = {\n")
     for _, r in ipairs(ranges) do
         io.write(("    { 0x%X, 0x%X, %d },\n"):format(r.first, r.last, r.step or 1))
     end
@@ -339,7 +339,7 @@ local function write_ranges(name, ranges)
 end
 
 local function write_convtable(name, conv)
-    io.write("UD_STATIC struct conv_table " .. name .. "_table[] = {\n")
+    io.write("UD_STATIC conv_table " .. name .. "_table[] = {\n")
     for _, c in ipairs(conv) do
         io.write(("    { 0x%X, 0x%X, %d, %d },\n"):format(
             c.first, c.last, c.step or 1, c.offset))
@@ -348,7 +348,7 @@ local function write_convtable(name, conv)
 end
 
 local function write_canon_cls_table(name, ucd)
-    io.write("UD_STATIC struct canon_cls_table " .. name .. "_table[] = {\n")
+    io.write("UD_STATIC type_table " .. name .. "_table[] = {\n")
     local start, prev = { canon_cls = 0 }, { canon_cls = 0, cp = -1 }
     for _, data in ipairs(ucd) do
         -- a gap (unassigned code points, class 0) also ends a range
@@ -385,7 +385,7 @@ local function write_combine_table(name, tbl)
         return hash(table.unpack(a.decomposition)) < hash(table.unpack(b.decomposition))
     end)
 
-    io.write("UD_STATIC struct combine_table " .. name .. "_table[] = {\n")
+    io.write("UD_STATIC combine_table " .. name .. "_table[] = {\n")
     for _, c in ipairs(tbl) do
         local cp1, cp2 = table.unpack(c.decomposition)
         io.write(("    { 0x%X, 0x%X, 0x%X, 0x%X },\n"):format(hash(cp1, cp2), cp1, cp2, c.cp))
@@ -397,7 +397,7 @@ local function write_decompose_table(name, tbl, ucd)
     table.sort(tbl, function(a, b)
         return a.cp < b.cp
     end)
-    io.write("UD_STATIC struct decompose_table " .. name .. "_table[] = {\n")
+    io.write("UD_STATIC decompose_table " .. name .. "_table[] = {\n")
     for _, c in ipairs(tbl) do
         local cp1, cp2 = table.unpack(c.decomposition)
         local data = get_ucd(cp2, ucd)
@@ -407,7 +407,7 @@ local function write_decompose_table(name, tbl, ucd)
 end
 
 local function write_type_table(name, conv)
-    io.write("UD_STATIC struct type_table " .. name .. "_table[] = {\n")
+    io.write("UD_STATIC type_table " .. name .. "_table[] = {\n")
     for _, c in ipairs(conv) do
         if c.step and c.step ~= 1 then
             local i = c.first
@@ -441,21 +441,21 @@ typedef unsigned int utfint;
 # define UD_STATIC static
 #endif /* UD_STATIC */
 
-typedef struct range_table {
+typedef const struct range_table {
     utfint first;
     utfint last;
     int step;
 } range_table;
 
-typedef struct conv_table {
+typedef const struct conv_table {
     utfint first;
     utfint last;
     int step;
     int offset;
 } conv_table;
 
-typedef struct nfc_table {
-    utfint cp;
+typedef const struct nfc_table {
+    utfint key;
     int reason;
     unsigned int data1;
     unsigned int data2;
@@ -473,21 +473,15 @@ typedef enum ud_Reason {
     REASON_MAX
 } ud_Reason;
 
-typedef struct canon_cls_table {
-    utfint first;
-    utfint last;
-    int canon_cls;
-} canon_cls_table;
-
-typedef struct combine_table {
-    utfint hash;
+typedef const struct combine_table {
+    utfint key;
     utfint cp1;
     utfint cp2;
     utfint dest;
 } combine_table;
 
-typedef struct decompose_table {
-    utfint cp;
+typedef const struct decompose_table {
+    utfint key;
     utfint to1;
     utfint to2;
     int canon_cls2;
@@ -499,7 +493,7 @@ typedef struct decompose_table {
 #define HANGUL_LV 4
 #define HANGUL_LVT 5
 
-typedef struct type_table {
+typedef const struct type_table {
     utfint first;
     utfint last;
     int type;
@@ -656,7 +650,7 @@ do
     write_combine_table("nfc_composite", composite)
     write_decompose_table("nfc_decompose", composite, ucd)
 
-    io.write("UD_STATIC struct nfc_table nfc_quickcheck_table[] = {\n")
+    io.write("UD_STATIC nfc_table nfc_quickcheck_table[] = {\n")
 
     io.input "UCD/DerivedNormalizationProps.txt"
     local qc_list, qc_values = parse_NormalizationProps('NFC_QC', ucd)

@@ -13,21 +13,21 @@ typedef unsigned int utfint;
 # define UD_STATIC static
 #endif /* UD_STATIC */
 
-typedef struct range_table {
+typedef const struct range_table {
     utfint first;
     utfint last;
     int step;
 } range_table;
 
-typedef struct conv_table {
+typedef const struct conv_table {
     utfint first;
     utfint last;
     int step;
     int offset;
 } conv_table;
 
-typedef struct nfc_table {
-    utfint cp;
+typedef const struct nfc_table {
+    utfint key;
     int reason;
     unsigned int data1;
     unsigned int data2;
@@ -45,21 +45,15 @@ typedef enum ud_Reason {
     REASON_MAX
 } ud_Reason;
 
-typedef struct canon_cls_table {
-    utfint first;
-    utfint last;
-    int canon_cls;
-} canon_cls_table;
-
-typedef struct combine_table {
-    utfint hash;
+typedef const struct combine_table {
+    utfint key;
     utfint cp1;
     utfint cp2;
     utfint dest;
 } combine_table;
 
-typedef struct decompose_table {
-    utfint cp;
+typedef const struct decompose_table {
+    utfint key;
     utfint to1;
     utfint to2;
     int canon_cls2;
@@ -71,7 +65,7 @@ typedef struct decompose_table {
 #define HANGUL_LV 4
 #define HANGUL_LVT 5
 
-typedef struct type_table {
+typedef const struct type_table {
     utfint first;
     utfint last;
     int type;
@@ -81,7 +75,7 @@ typedef struct type_table {
 #define INDIC_LINKER 2
 #define INDIC_EXTEND 3
 
-UD_STATIC struct range_table alpha_table[] = {
+UD_STATIC range_table alpha_table[] = {
     { 0x41, 0x5A, 1 },
     { 0x61, 0x7A, 1 },
     { 0xAA, 0xB5, 11 },
@@ -811,7 +805,7 @@ UD_STATIC struct range_table alpha_table[] = {
     { 0x31350, 0x33479, 1 },
 };
 
-UD_STATIC struct range_table lower_table[] = {
+UD_STATIC range_table lower_table[] = {
     { 0x61, 0x7A, 1 },
     { 0xAA, 0xB5, 11 },
     { 0xBA, 0xDF, 37 },
@@ -994,7 +988,7 @@ UD_STATIC struct range_table lower_table[] = {
     { 0x1E922, 0x1E943, 1 },
 };
 
-UD_STATIC struct range_table upper_table[] = {
+UD_STATIC range_table upper_table[] = {
     { 0x41, 0x5A, 1 },
     { 0xC0, 0xD6, 1 },
     { 0xD8, 0xDE, 1 },
@@ -1155,7 +1149,7 @@ UD_STATIC struct range_table upper_table[] = {
     { 0x1F170, 0x1F189, 1 },
 };
 
-UD_STATIC struct range_table xdigit_table[] = {
+UD_STATIC range_table xdigit_table[] = {
     { 0x30, 0x39, 1 },
     { 0x41, 0x46, 1 },
     { 0x61, 0x66, 1 },
@@ -1164,7 +1158,7 @@ UD_STATIC struct range_table xdigit_table[] = {
     { 0xFF41, 0xFF46, 1 },
 };
 
-UD_STATIC struct range_table space_table[] = {
+UD_STATIC range_table space_table[] = {
     { 0x9, 0xD, 1 },
     { 0x20, 0x85, 101 },
     { 0xA0, 0x1680, 5600 },
@@ -1174,7 +1168,7 @@ UD_STATIC struct range_table space_table[] = {
     { 0x3000, 0x3000, 1 },
 };
 
-UD_STATIC struct range_table unprintable_table[] = {
+UD_STATIC range_table unprintable_table[] = {
     { 0xAD, 0x34F, 674 },
     { 0x61C, 0x115F, 2883 },
     { 0x1160, 0x17B4, 1620 },
@@ -1192,7 +1186,7 @@ UD_STATIC struct range_table unprintable_table[] = {
     { 0xE0000, 0xE0FFF, 1 },
 };
 
-UD_STATIC struct range_table graph_table[] = {
+UD_STATIC range_table graph_table[] = {
     { 0x20, 0x7E, 1 },
     { 0xA0, 0xAC, 1 },
     { 0xAE, 0x2FF, 1 },
@@ -2062,7 +2056,7 @@ UD_STATIC struct range_table graph_table[] = {
     { 0x31350, 0x33479, 1 },
 };
 
-UD_STATIC struct range_table compose_table[] = {
+UD_STATIC range_table compose_table[] = {
     { 0x300, 0x36F, 1 },
     { 0x483, 0x489, 1 },
     { 0x591, 0x5BD, 1 },
@@ -2404,7 +2398,7 @@ UD_STATIC struct range_table compose_table[] = {
     { 0xE0100, 0xE01EF, 1 },
 };
 
-UD_STATIC struct range_table pictographic_table[] = {
+UD_STATIC range_table pictographic_table[] = {
     { 0xA9, 0xAE, 5 },
     { 0x203C, 0x2049, 13 },
     { 0x2122, 0x2139, 23 },
@@ -2535,7 +2529,7 @@ UD_STATIC struct range_table pictographic_table[] = {
     { 0x1FC00, 0x1FFFD, 1 },
 };
 
-UD_STATIC struct range_table gb_control_table[] = {
+UD_STATIC range_table gb_control_table[] = {
     { 0x0, 0x9, 1 },
     { 0xB, 0xC, 1 },
     { 0xE, 0x1F, 1 },
@@ -2555,7 +2549,7 @@ UD_STATIC struct range_table gb_control_table[] = {
     { 0xE01F0, 0xE0FFF, 1 },
 };
 
-UD_STATIC struct range_table spacing_mark_table[] = {
+UD_STATIC range_table spacing_mark_table[] = {
     { 0x903, 0x93B, 56 },
     { 0x93E, 0x940, 1 },
     { 0x949, 0x94C, 1 },
@@ -2689,7 +2683,7 @@ UD_STATIC struct range_table spacing_mark_table[] = {
     { 0x16F51, 0x16F87, 1 },
 };
 
-UD_STATIC struct range_table prepend_table[] = {
+UD_STATIC range_table prepend_table[] = {
     { 0x600, 0x605, 1 },
     { 0x6DD, 0x70F, 50 },
     { 0x890, 0x891, 1 },
@@ -2702,7 +2696,7 @@ UD_STATIC struct range_table prepend_table[] = {
     { 0x11D46, 0x11F02, 444 },
 };
 
-UD_STATIC struct type_table indic_table[] = {
+UD_STATIC type_table indic_table[] = {
     { 0x300, 0x36F, INDIC_EXTEND },
     { 0x483, 0x489, INDIC_EXTEND },
     { 0x591, 0x5BD, INDIC_EXTEND },
@@ -3249,7 +3243,7 @@ UD_STATIC struct type_table indic_table[] = {
     { 0xE0100, 0xE01EF, INDIC_EXTEND },
 };
 
-UD_STATIC struct range_table cntrl_table[] = {
+UD_STATIC range_table cntrl_table[] = {
     { 0x0, 0x1F, 1 },
     { 0x7F, 0x9F, 1 },
     { 0xAD, 0x600, 1363 },
@@ -3272,7 +3266,7 @@ UD_STATIC struct range_table cntrl_table[] = {
     { 0xE0021, 0xE007F, 1 },
 };
 
-UD_STATIC struct range_table digit_table[] = {
+UD_STATIC range_table digit_table[] = {
     { 0x30, 0x39, 1 },
     { 0x660, 0x669, 1 },
     { 0x6F0, 0x6F9, 1 },
@@ -3347,7 +3341,7 @@ UD_STATIC struct range_table digit_table[] = {
     { 0x1FBF0, 0x1FBF9, 1 },
 };
 
-UD_STATIC struct range_table alnum_extend_table[] = {
+UD_STATIC range_table alnum_extend_table[] = {
     { 0x30, 0x39, 1 },
     { 0xB2, 0xB3, 1 },
     { 0xB9, 0xBC, 3 },
@@ -3494,7 +3488,7 @@ UD_STATIC struct range_table alnum_extend_table[] = {
     { 0x1FBF0, 0x1FBF9, 1 },
 };
 
-UD_STATIC struct range_table punct_table[] = {
+UD_STATIC range_table punct_table[] = {
     { 0x21, 0x2F, 1 },
     { 0x3A, 0x40, 1 },
     { 0x5B, 0x60, 1 },
@@ -3720,7 +3714,7 @@ UD_STATIC struct range_table punct_table[] = {
     { 0x1F8D0, 0x1F8D8, 1 },
 };
 
-UD_STATIC struct conv_table tolower_table[] = {
+UD_STATIC conv_table tolower_table[] = {
     { 0x41, 0x5A, 1, 32 },
     { 0xC0, 0xD6, 1, 32 },
     { 0xD8, 0xDE, 1, 32 },
@@ -3906,7 +3900,7 @@ UD_STATIC struct conv_table tolower_table[] = {
     { 0x1E900, 0x1E921, 1, 34 },
 };
 
-UD_STATIC struct conv_table toupper_table[] = {
+UD_STATIC conv_table toupper_table[] = {
     { 0x61, 0x7A, 1, -32 },
     { 0xB5, 0xB5, 1, 743 },
     { 0xE0, 0xF6, 1, -32 },
@@ -4107,7 +4101,7 @@ UD_STATIC struct conv_table toupper_table[] = {
     { 0x1E922, 0x1E943, 1, -34 },
 };
 
-UD_STATIC struct conv_table totitle_table[] = {
+UD_STATIC conv_table totitle_table[] = {
     { 0x61, 0x7A, 1, -32 },
     { 0xB5, 0xB5, 1, 743 },
     { 0xE0, 0xF6, 1, -32 },
@@ -4310,7 +4304,7 @@ UD_STATIC struct conv_table totitle_table[] = {
     { 0x1E922, 0x1E943, 1, -34 },
 };
 
-UD_STATIC struct conv_table tofold_table[] = {
+UD_STATIC conv_table tofold_table[] = {
     { 0x41, 0x5A, 1, 32 },
     { 0xB5, 0xB5, 1, 775 },
     { 0xC0, 0xD6, 1, 32 },
@@ -4519,7 +4513,7 @@ UD_STATIC struct conv_table tofold_table[] = {
     { 0x1E900, 0x1E921, 1, 34 },
 };
 
-UD_STATIC struct range_table doublewidth_table[] = {
+UD_STATIC range_table doublewidth_table[] = {
     { 0x1100, 0x115F, 1 },
     { 0x231A, 0x231B, 1 },
     { 0x2329, 0x232A, 1 },
@@ -4634,7 +4628,7 @@ UD_STATIC struct range_table doublewidth_table[] = {
     { 0x30000, 0x3FFFD, 1 },
 };
 
-UD_STATIC struct range_table ambiwidth_table[] = {
+UD_STATIC range_table ambiwidth_table[] = {
     { 0xA1, 0xA7, 3 },
     { 0xA8, 0xAA, 2 },
     { 0xAD, 0xAE, 1 },
@@ -4778,7 +4772,7 @@ UD_STATIC struct range_table ambiwidth_table[] = {
     { 0x100000, 0x10FFFD, 1 },
 };
 
-UD_STATIC struct type_table hangul_table[] = {
+UD_STATIC type_table hangul_table[] = {
     { 0x1100, 0x115F, HANGUL_L },
     { 0x1160, 0x11A7, HANGUL_V },
     { 0x11A8, 0x11FF, HANGUL_T },
@@ -5585,7 +5579,7 @@ UD_STATIC struct type_table hangul_table[] = {
     { 0xD7CB, 0xD7FB, HANGUL_T },
 };
 
-UD_STATIC struct canon_cls_table nfc_combining_table[] = {
+UD_STATIC type_table nfc_combining_table[] = {
     { 0x300, 0x314, 230 },
     { 0x315, 0x315, 232 },
     { 0x316, 0x319, 220 },
@@ -5991,7 +5985,7 @@ UD_STATIC struct canon_cls_table nfc_combining_table[] = {
     { 0x1E94A, 0x1E94A, 7 },
 };
 
-UD_STATIC struct combine_table nfc_composite_table[] = {
+UD_STATIC combine_table nfc_composite_table[] = {
     { 0x3524, 0x3C, 0x338, 0x226E },
     { 0x35F9, 0x3D, 0x338, 0x2260 },
     { 0x36CE, 0x3E, 0x338, 0x226F },
@@ -6955,7 +6949,7 @@ UD_STATIC struct combine_table nfc_composite_table[] = {
     { 0x13175C4, 0x16D69, 0x16D67, 0x16D6A },
 };
 
-UD_STATIC struct decompose_table nfc_decompose_table[] = {
+UD_STATIC decompose_table nfc_decompose_table[] = {
     { 0xC0, 0x41, 0x300, 230 },
     { 0xC1, 0x41, 0x301, 230 },
     { 0xC2, 0x41, 0x302, 230 },
@@ -7919,7 +7913,7 @@ UD_STATIC struct decompose_table nfc_decompose_table[] = {
     { 0x16D6A, 0x16D69, 0x16D67, 0 },
 };
 
-UD_STATIC struct nfc_table nfc_quickcheck_table[] = {
+UD_STATIC nfc_table nfc_quickcheck_table[] = {
     { 0x300, REASON_COMBINING_MARK, 0, 0 },
     { 0x301, REASON_COMBINING_MARK, 0, 0 },
     { 0x302, REASON_COMBINING_MARK, 0, 0 },

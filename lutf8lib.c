@@ -164,8 +164,9 @@ static const char *luU_invalidoffset(lu_Slice sl) {
 
 /* Unicode character categories */
 
-#define lu_tabsize(t) (sizeof(t) / sizeof((t)[0]))
-#define luT_in(t, ch) luT_find(t, lu_tabsize(t), ch)
+#define lu_tabsize(t)     (sizeof(t) / sizeof((t)[0]))
+#define luT_in(t, ch)     luT_find(t, lu_tabsize(t), ch)
+#define luT_typein(t, ch) luT_rangetype(t, lu_tabsize(t), ch)
 
 #define lu_categories(X) \
     X('a', alpha)        \
@@ -184,107 +185,86 @@ static const char *luU_invalidoffset(lu_Slice sl) {
     X(title)             \
     X(fold)
 
-static int luT_find(range_table *t, size_t size, utfint ch) {
-    size_t begin = 0, end = size;
-    while (begin < end) {
-        size_t mid = (begin + end) / 2;
-        if (t[mid].last < ch)
-            begin = mid + 1;
-        else if (t[mid].first > ch)
-            end = mid;
-        else
-            return (ch - t[mid].first) % t[mid].step == 0;
+#define luT_instep(e, ch) ((ch - (e)->first) % (e)->step == 0)
+
+#define lu_rangeentry(name, type)                                  \
+    static type *name(type *t, size_t size, utfint ch) {           \
+        size_t begin = 0, end = size;                              \
+        /* keys ascend, so nothing can be below the first entry */ \
+        if (ch < t[0].first) return NULL;                          \
+        while (begin < end) {                                      \
+            size_t mid = (begin + end) / 2;                        \
+            if (t[mid].last < ch)                                  \
+                begin = mid + 1;                                   \
+            else if (t[mid].first > ch)                            \
+                end = mid;                                         \
+            else                                                   \
+                return t + mid;                                    \
+        }                                                          \
+        return NULL;                                               \
     }
-    return 0;
+
+#define lu_rangeentries(X)        \
+    X(luT_findentry, range_table) \
+    X(luT_conventry, conv_table)  \
+    X(luT_typeentry, type_table)
+
+#define X(name, type) lu_rangeentry(name, type)
+lu_rangeentries(X)
+#undef X
+
+static int luT_find(range_table *t, size_t size, utfint ch) {
+    range_table *e = luT_findentry(t, size, ch);
+    return e != NULL && luT_instep(e, ch);
 }
 
-static int luT_convert(conv_table *t, size_t size, utfint ch) {
-    size_t begin = 0, end = size;
-    while (begin < end) {
-        size_t mid = (begin + end) / 2;
-        if (t[mid].last < ch)
-            begin = mid + 1;
-        else if (t[mid].first > ch)
-            end = mid;
-        else if ((ch - t[mid].first) % t[mid].step == 0)
-            return ch + t[mid].offset;
-        else
-            return ch;
-    }
-    return ch;
+static utfint luT_convert(conv_table *t, size_t size, utfint ch) {
+    conv_table *e = luT_conventry(t, size, ch);
+    return e != NULL && luT_instep(e, ch) ? ch + e->offset : ch;
 }
+
+static int luT_rangetype(type_table *t, size_t size, utfint ch) {
+    type_table *e = luT_typeentry(t, size, ch);
+    return e != NULL ? e->type : 0;
+}
+
+#define lu_pointsearch(name, type, table)                          \
+    static type *name(utfint ch) {                                 \
+        size_t begin = 0, end = lu_tabsize(table);                 \
+        /* keys ascend, so nothing can be below the first entry */ \
+        if (ch < table[0].key) return NULL;                        \
+        while (begin < end) {                                      \
+            size_t mid = (begin + end) / 2;                        \
+            utfint found = table[mid].key;                         \
+            if (found < ch)                                        \
+                begin = mid + 1;                                   \
+            else if (found > ch)                                   \
+                end = mid;                                         \
+            else                                                   \
+                return &table[mid];                                \
+        }                                                          \
+        return NULL;                                               \
+    }
 
 /* Normalization */
 
-static int luN_findcanon(utfint ch) {
-    /* The first codepoint with canonicalization class != 0 is U+0300 COMBINING
-     * GRAVE ACCENT */
-    size_t begin = 0, end = lu_tabsize(nfc_combining_table);
-    if (ch < 0x300) return 0;
-    while (begin < end) {
-        size_t mid = (begin + end) / 2;
-        if (nfc_combining_table[mid].last < ch)
-            begin = mid + 1;
-        else if (nfc_combining_table[mid].first > ch)
-            end = mid;
-        else
-            return nfc_combining_table[mid].canon_cls;
-    }
-    return 0;
-}
+#define luN_findcanon(ch) luT_typein(nfc_combining_table, ch)
 
-static nfc_table *luN_quickcheck(utfint ch) {
-    /* The first character which needs to be checked for possible NFC violations
-     * is U+0300 COMBINING GRAVE ACCENT */
-    size_t begin = 0, end = lu_tabsize(nfc_quickcheck_table);
-    if (ch < 0x300) return NULL;
-    while (begin < end) {
-        size_t mid = (begin + end) / 2;
-        utfint found = nfc_quickcheck_table[mid].cp;
-        if (found < ch)
-            begin = mid + 1;
-        else if (found > ch)
-            end = mid;
-        else
-            return &nfc_quickcheck_table[mid];
-    }
-    return NULL;
-}
+#define lu_pointsearches(X)                                 \
+    X(luN_quickcheck, nfc_table, nfc_quickcheck_table)      \
+    X(luN_combineentry, combine_table, nfc_composite_table) \
+    X(luN_decompose, decompose_table, nfc_decompose_table)
+
+#define X(name, type, table) lu_pointsearch(name, type, table)
+lu_pointsearches(X)
+#undef X
 
 static int luN_combine(utfint cp1, utfint cp2, utfint *dest) {
-    size_t   begin = 0, end = lu_tabsize(nfc_composite_table);
-    unsigned hash = (cp1 * 213) + cp2;
-    while (begin < end) {
-        size_t mid = (begin + end) / 2;
-        utfint val = nfc_composite_table[mid].hash;
-        if (val < hash) {
-            begin = mid + 1;
-        } else if (val > hash) {
-            end = mid;
-        } else if (
-                nfc_composite_table[mid].cp1 == cp1
-                && nfc_composite_table[mid].cp2 == cp2) {
-            if (dest) *dest = nfc_composite_table[mid].dest;
-            return 1;
-        } else
-            return 0;
-    }
-    return 0;
-}
-
-static decompose_table *luN_decompose(utfint ch) {
-    size_t begin = 0, end = lu_tabsize(nfc_decompose_table);
-    while (begin < end) {
-        size_t mid = (begin + end) / 2;
-        utfint found = nfc_decompose_table[mid].cp;
-        if (found < ch)
-            begin = mid + 1;
-        else if (found > ch)
-            end = mid;
-        else
-            return &nfc_decompose_table[mid];
-    }
-    return NULL;
+    unsigned       hash = (cp1 * 213) + cp2;
+    combine_table *e = luN_combineentry(hash);
+    if (e == NULL || e->cp1 != cp1 || e->cp2 != cp2) return 0;
+    if (dest) *dest = e->dest;
+    return 1;
 }
 
 static int luN_isbothstarters(nfc_table *entry) {
@@ -701,37 +681,8 @@ static void luN_run(lu_NFC *ctx) {
 
 /* Grapheme cluster support */
 
-static int luG_hangultype(utfint ch) {
-    /* The first Hangul codepoint is U+1100 */
-    size_t begin = 0, end = lu_tabsize(hangul_table);
-    if (ch < 0x1100) return 0;
-    while (begin < end) {
-        size_t mid = (begin + end) / 2;
-        if (hangul_table[mid].last < ch)
-            begin = mid + 1;
-        else if (hangul_table[mid].first > ch)
-            end = mid;
-        else
-            return hangul_table[mid].type;
-    }
-    return 0;
-}
-
-static int luG_indictype(utfint ch) {
-    /* The first Indic conjunct codepoint is U+0300 */
-    size_t begin = 0, end = lu_tabsize(indic_table);
-    if (ch < 0x300) return 0;
-    while (begin < end) {
-        size_t mid = (begin + end) / 2;
-        if (indic_table[mid].last < ch)
-            begin = mid + 1;
-        else if (indic_table[mid].first > ch)
-            end = mid;
-        else
-            return indic_table[mid].type;
-    }
-    return 0;
-}
+#define luG_hangultype(ch) luT_typein(hangul_table, ch)
+#define luG_indictype(ch)  luT_typein(indic_table, ch)
 
 #define X(cls, name) \
     static int luT_is##name(utfint ch) { return luT_in(name##_table, ch); }
