@@ -537,6 +537,14 @@ do
    assert(utf8.width(E '%x{200B}') == 0)                 -- U+200B (zero-width space)
    assert(utf8.width(E '%x{200B}', nil, nil, 1, 4) == 4) -- with custom default width
 
+   -- Ranges
+   assert(utf8.width("héllo", -3) == 3 and utf8.width("héllo", 7) == 0)
+   assert(utf8.width("héllo", 3, 2) == 0 and utf8.width("héllo", 1, -8) == 0)
+   assert_error(function() utf8.width("héllo", 0) end, "initial position out of bounds")
+   assert_error(function() utf8.width("héllo", -7) end, "initial position out of bounds")
+   assert_error(function() utf8.width("héllo", 1, 7) end, "final position out of bounds")
+   assert_error(function() utf8.width("a\255b") end, "invalid UTF%-8 code")
+
    -- Type errors
    --- @diagnostic disable-next-line: param-type-mismatch
    assert_fail(function() utf8.width(true) end,

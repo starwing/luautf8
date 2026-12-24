@@ -252,6 +252,8 @@ If `default` is given, it will be used as the width for unprintable characters. 
 
 The width of fullwidth/doublewidth characters is 2, and the width of most other characters is 1.
 
+`i` and `j` can be negative, counting from the end of `s`. `i` must lie from 1 to `#s + 1` and `j` must not be greater than `#s`; otherwise an error is raised. If `i` is after `j`, the range is empty and its width is 0. Invalid UTF-8 in the range raises an error.
+
 Returns the total display width in columns.
 
 **Example:**
@@ -264,7 +266,7 @@ utf8.width(0x4E2D)               -- 2 (code point for '中')
 
 ### `utf8.widthindex(s, width [, i [, j [, ambiwidth [, default]]]]) --> idx, offset, width`
 
-Returns the index `idx` of the character that covers display column `width` in `s`, or in its substring from byte position `i` to `j`. The default for `i` is 1 and for `j` is `#s`. `idx` counts characters from byte position `i`, so it is a character index into `s` only when `i` is 1. This is the inverse operation of `utf8.width()`.
+Returns the index `idx` of the character that covers display column `width` in `s`, or in its substring from byte position `i` to `j`. The default for `i` is 1 and for `j` is `#s`. `idx` counts characters from byte position `i`, so it is a character index into `s` only when `i` is 1. This is the inverse operation of `utf8.width()`. `i` and `j` are checked as in `utf8.width`.
 
 If `ambiwidth` is given, characters with ambiguous width will be treated as having width `ambiwidth` (1 or 2). The default for `ambiwidth` is 1.
 
@@ -289,7 +291,7 @@ If `limit` is positive, truncates from the front (keeps prefix) and returns the 
 
 If `limit` is negative, truncates from the back (keeps suffix) and returns the starting byte position where the width limit (using absolute value) is reached.
 
-`i` and `j` are byte positions. The default for `i` is 1 and for `j` is `#s`.
+`i` and `j` are byte positions. The default for `i` is 1 and for `j` is `#s`. They are checked as in `utf8.width`.
 
 If `ambiwidth` is given, characters with ambiguous width will be treated as having width `ambiwidth` (1 or 2). The default for `ambiwidth` is 1.
 
