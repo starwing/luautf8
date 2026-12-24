@@ -190,10 +190,12 @@ function utf8.next(s, i, n) end
 
 --- Inserts substring into s: before the n-th character, or at the end when n
 --- is 0, one more than the number of characters, or not given.
+--- @overload fun(s: string, substring: string): string
 --- @param s string
---- @param ... string|integer
+--- @param n integer
+--- @param substring string
 --- @return string
-function utf8.insert(s, ...) end
+function utf8.insert(s, n, substring) end
 
 --- Deletes a substring from s: from i to j (inclusive), or the last character
 --- when neither is given.
