@@ -154,8 +154,11 @@ assert(utf8.insert("你好", "") == "你好")
 assert(utf8.insert("你好", 2, "") == "你好")
 assert_error(function() utf8.insert("你好", 4, "") end, "invalid index")
 -- with three arguments the second is n, also as a numeric string
+--- @diagnostic disable-next-line: param-type-mismatch
 assert(utf8.insert("abcdef", "3", "...") == "ab...cdef")
+--- @diagnostic disable-next-line: param-type-mismatch
 assert(utf8.insert("abcdef", "0", "...") == "abcdef...")
+--- @diagnostic disable-next-line: param-type-mismatch
 assert_error(function() utf8.insert("abcdef", "x", "...") end, "number expected")
 if math.type then
    --- @diagnostic disable-next-line: param-type-mismatch
