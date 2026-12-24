@@ -1332,6 +1332,7 @@ typedef struct lu_MatchState {
     int          matchdepth; /* remaining 'match' recursion depth */
     const char  *src_init;   /* init of source string */
     const char  *src_end;    /* end of source string */
+    const char  *s;          /* current position in the source string */
     const char  *p;          /* current pattern start */
     const char  *p_end;      /* end of pattern */
     int          tr;         /* replacement type for gsub */
@@ -1346,7 +1347,7 @@ typedef struct lu_MatchState {
     } capture[LU_MAXCAPTURES]; /* captures in opening order */
 } lu_MatchState;
 
-static const char *luM_match(lu_MatchState *ms, const char *s, const char *p);
+static const char *luM_match(lu_MatchState *ms, const char *p);
 
 /* maximum recursion depth for 'match' */
 #if !defined(LU_MAXCCALLS)
@@ -1444,10 +1445,10 @@ static int luM_single(lu_MatchState *ms, const char *s, lu_Slice item) {
     }
 }
 
-static const char *luM_balance(
-        lu_MatchState *ms, const char *s, const char **p) {
-    utfint ch = 0, begin = 0, end = 0;
-    int    cont = 1;
+static const char *luM_balance(lu_MatchState *ms, const char **p) {
+    utfint      ch = 0, begin = 0, end = 0;
+    const char *s = ms->s;
+    int         cont = 1;
     *p = luU_decodechecked(ms->L, *p, &begin);
     if (*p >= ms->p_end)
         luaL_error(
@@ -1468,15 +1469,14 @@ static const char *luM_balance(
     return NULL; /* string ends out of balance */
 }
 
-static const char *luM_maxexpand(
-        lu_MatchState *ms, const char *s, const char *p, const char *ep) {
-    lu_Slice    item = lu_newslice(p, ep - p);
-    const char *m = s; /* end of the repetitions of item */
+static const char *luM_maxexpand(lu_MatchState *ms, lu_Slice item) {
+    const char *s = ms->s, *m = s; /* end of the repetitions of item */
     while (luM_single(ms, m, item)) m = luU_next(m, ms->src_end);
     /* try the rest of the pattern, from the most repetitions down */
     while (s <= m) {
-        const char *res = luM_match(ms, m, ep + 1);
-        if (res) return res;
+        const char *res;
+        ms->s = m;
+        if ((res = luM_match(ms, item.e + 1)) != NULL) return res;
         /* else didn't match; reduce 1 repetition to try again */
         if (s == m) return NULL;
         m = luU_prev(s, m);
@@ -1484,37 +1484,33 @@ static const char *luM_maxexpand(
     return NULL;
 }
 
-static const char *luM_minexpand(
-        lu_MatchState *ms, const char *s, const char *p, const char *ep) {
-    lu_Slice item = lu_newslice(p, ep - p);
+static const char *luM_minexpand(lu_MatchState *ms, lu_Slice item) {
     for (;;) {
-        const char *res = luM_match(ms, s, ep + 1);
+        const char *res = luM_match(ms, item.e + 1);
         if (res != NULL) return res;
-        if (!luM_single(ms, s, item)) return NULL;
-        s = luU_next(s, ms->src_end); /* try with one more repetition */
+        if (!luM_single(ms, ms->s, item)) return NULL;
+        ms->s = luU_next(ms->s, ms->src_end); /* try with one more repetition */
     }
 }
 
-static const char *luM_startcapture(
-        lu_MatchState *ms, const char *s, const char *p, int what) {
+static const char *luM_startcapture(lu_MatchState *ms, const char *p) {
     const char *res;
-    int         level = ms->level;
+    int         level = ms->level, pos = (*p == ')'); /* position capture? */
     if (level >= LU_MAXCAPTURES) luaL_error(ms->L, "too many captures");
-    ms->capture[level].init = s;
-    ms->capture[level].len = what;
+    ms->capture[level].init = ms->s;
+    ms->capture[level].len = pos ? LU_CAP_POSITION : LU_CAP_UNFINISHED;
     ms->level = level + 1;
-    if ((res = luM_match(ms, s, p)) == NULL) /* match failed? */
-        ms->level--;                         /* undo capture */
+    if ((res = luM_match(ms, p + pos)) == NULL) /* match failed? */
+        ms->level--;                            /* undo capture */
     return res;
 }
 
-static const char *luM_endcapture(
-        lu_MatchState *ms, const char *s, const char *p) {
+static const char *luM_endcapture(lu_MatchState *ms, const char *p) {
     int         l = luM_toclosecapture(ms);
     const char *res;
-    ms->capture[l].len = s - ms->capture[l].init; /* close capture */
-    if ((res = luM_match(ms, s, p)) == NULL)      /* match failed? */
-        ms->capture[l].len = LU_CAP_UNFINISHED;   /* undo capture */
+    ms->capture[l].len = ms->s - ms->capture[l].init; /* close capture */
+    if ((res = luM_match(ms, p)) == NULL)             /* match failed? */
+        ms->capture[l].len = LU_CAP_UNFINISHED;       /* undo capture */
     return res;
 }
 
@@ -1531,136 +1527,118 @@ static const char *luM_capture(lu_MatchState *ms, const char *s, int l) {
 #define LU_INIT 1    /* keep matching from *ps, *pp */
 #define LU_DFLT 2    /* not handled; use the default step */
 
-static int luM_basic(
-        lu_MatchState *ms, const char *s, const char *p, utfint ch,
-        const char **ps) {
+static int luM_basic(lu_MatchState *ms, const char *p, utfint ch) {
     assert(ch == '(' || ch == ')' || ch == '$');
     switch (ch) {
-    case '(':
-        if (*(p + 1) == ')') /* position capture? */
-            *ps = luM_startcapture(ms, s, p + 2, LU_CAP_POSITION);
-        else
-            *ps = luM_startcapture(ms, s, p + 1, LU_CAP_UNFINISHED);
-        return LU_OK;
-    case ')': *ps = luM_endcapture(ms, s, p + 1); return LU_OK;
+    case '(': ms->s = luM_startcapture(ms, p + 1); return LU_OK;
+    case ')': ms->s = luM_endcapture(ms, p + 1); return LU_OK;
     case '$':
         if ((p + 1) != ms->p_end) return LU_DFLT;
-        *ps = (s == ms->src_end) ? s : NULL;
+        if (ms->s != ms->src_end) return LU_FAIL;
         /* FALLTHROUGH */
     default: return LU_OK;
     }
 }
 
-static int luM_escapedbalance(
-        lu_MatchState *ms, const char *s, const char *p, const char **ps,
-        const char **pp) {
-    if ((s = luM_balance(ms, s, &p)) != NULL)
-        return (*ps = s, *pp = p), LU_INIT;
-    return (*ps = NULL), LU_FAIL;
+static int luM_escapedbalance(lu_MatchState *ms, const char **p) {
+    const char *s = luM_balance(ms, p);
+    if (s != NULL) return (ms->s = s), LU_INIT;
+    return LU_FAIL;
 }
 
-static int luM_escapedfrontier(
-        lu_MatchState *ms, const char *s, const char *p, const char **ps,
-        const char **pp) {
+static int luM_escapedfrontier(lu_MatchState *ms, const char **p) {
     const char *ep;
     lu_Slice    set;
     utfint      previous = 0, current = 0;
-    if (*p != '[') luaL_error(ms->L, "missing '[' after '%%f' in pattern");
-    ep = luM_classend(ms, p);
-    set = lu_newslice(p, ep - 1 - p);
-    if (s != ms->src_init) luU_decode(luU_prev(ms->src_init, s), &previous, 0);
-    if (s != ms->src_end) luU_decode(s, &current, 0);
+    if (**p != '[') luaL_error(ms->L, "missing '[' after '%%f' in pattern");
+    ep = luM_classend(ms, *p);
+    set = lu_newslice(*p, ep - 1 - *p);
+    if (ms->s != ms->src_init)
+        luU_decode(luU_prev(ms->src_init, ms->s), &previous, 0);
+    if (ms->s != ms->src_end) luU_decode(ms->s, &current, 0);
     if (!luM_bracketclass(ms, previous, set)
         && luM_bracketclass(ms, current, set))
-        return (*ps = s, *pp = ep), LU_INIT;
-    return (*ps = NULL), LU_FAIL;
+        return (*p = ep), LU_INIT;
+    return LU_FAIL;
 }
 
-static int luM_escapeddigit(
-        lu_MatchState *ms, const char *s, const char *p, utfint ch,
-        const char **ps, const char **pp) {
-    const char *res = luM_capture(ms, s, ch);
-    if (res != NULL) return (*ps = res, *pp = p), LU_INIT;
-    return (*ps = NULL), LU_FAIL;
+static int luM_escapeddigit(lu_MatchState *ms, utfint ch) {
+    const char *res = luM_capture(ms, ms->s, ch);
+    if (res != NULL) return (ms->s = res), LU_INIT;
+    return LU_FAIL;
 }
 
-static int luM_escaped(
-        lu_MatchState *ms, const char *s, const char *p, utfint ch,
-        const char **ps, const char **pp) {
-    if (ch == 'b') return luM_escapedbalance(ms, s, p, ps, pp);
-    if (ch == 'f') return luM_escapedfrontier(ms, s, p, ps, pp);
-    if (ch >= '0' && ch <= '9') return luM_escapeddigit(ms, s, p, ch, ps, pp);
+static int luM_escaped(lu_MatchState *ms, const char **p, utfint ch) {
+    if (ch == 'b') return luM_escapedbalance(ms, p);
+    if (ch == 'f') return luM_escapedfrontier(ms, p);
+    if (ch >= '0' && ch <= '9') return luM_escapeddigit(ms, ch);
     return LU_DFLT;
 }
 
-static int luM_suffix(
-        lu_MatchState *ms, const char *s, const char *p, const char *ep,
-        const char *next_s, const char **ps, const char **pp) {
+static int luM_suffix(lu_MatchState *ms, lu_Slice item, const char **pp) {
     const char *res, *next_ep;
-    switch (*ep) {
+    const char *s = ms->s, *next = luU_next(s, ms->src_end);
+    switch (*item.e) {
     case '?':
-        next_ep = luU_next(ep, ms->p_end);
-        if ((res = luM_match(ms, next_s, next_ep)) != NULL)
-            return (*ps = res, *pp = p), LU_OK;
+        next_ep = luU_next(item.e, ms->p_end);
+        ms->s = next;
+        if ((res = luM_match(ms, next_ep)) != NULL) return (ms->s = res), LU_OK;
+        ms->s = s;
         return (*pp = next_ep), LU_INIT;
     case '+':
     case '*':
-        *ps = luM_maxexpand(ms, (*ep == '+') ? next_s : s, p, ep), *pp = p;
-        return LU_OK;
-    case '-': *ps = luM_minexpand(ms, s, p, ep), *pp = p; return LU_OK;
-    default: *ps = next_s, *pp = ep; return LU_INIT;
+        ms->s = (*item.e == '+') ? next : s;
+        return (ms->s = luM_maxexpand(ms, item)), LU_OK;
+    case '-': return (ms->s = luM_minexpand(ms, item)), LU_OK;
+    default: ms->s = next, *pp = item.e; return LU_INIT;
     }
 }
 
-static int luM_default(
-        lu_MatchState *ms, const char *s, const char *p, const char **ps,
-        const char **pp) {
-    const char *next, *ep = luM_classend(ms, p);
-    if (!luM_single(ms, s, lu_newslice(p, ep - p))) {
+static int luM_default(lu_MatchState *ms, const char *p, const char **pp) {
+    const char *ep = luM_classend(ms, p);
+    lu_Slice    item = lu_newslice(p, ep - p);
+    if (!luM_single(ms, ms->s, item)) {
         if (*ep == '*' || *ep == '?' || *ep == '-')
             return (*pp = ep + 1), LU_INIT;
-        return (*ps = NULL), LU_FAIL;
+        return LU_FAIL;
     }
-    next = luU_next(s, ms->src_end);
-    return luM_suffix(ms, s, p, ep, next, ps, pp);
+    return luM_suffix(ms, item, pp);
 }
 
-static int luM_step(
-        lu_MatchState *ms, const char *s, const char *p, utfint ch,
-        const char **ps, const char **pp) {
+static int luM_step(lu_MatchState *ms, const char *p, const char **pp) {
     const char *prev_p;
-    utfint      esc_ch;
+    utfint      ch = 0, esc_ch = 0;
     int         r;
+    luU_decodechecked(ms->L, p, &ch);
     switch (ch) {
     case '(':
     case ')':
     case '$':
         /* LU_DFLT is resolved here, so callers never see it */
-        if ((r = luM_basic(ms, s, p, ch, ps)) == LU_DFLT)
-            return luM_default(ms, s, p, ps, pp);
+        if ((r = luM_basic(ms, p, ch)) == LU_DFLT)
+            return luM_default(ms, p, pp);
         return r;
     case LU_ESC:
         prev_p = p;
         p = luU_decodechecked(ms->L, p + 1, &esc_ch);
-        if ((r = luM_escaped(ms, s, p, esc_ch, ps, pp)) == LU_DFLT)
-            return luM_default(ms, s, prev_p, ps, pp);
-        return r;
-    default: return luM_default(ms, s, p, ps, pp);
+        if ((r = luM_escaped(ms, &p, esc_ch)) != LU_DFLT) return (*pp = p), r;
+        p = prev_p;
+        return luM_default(ms, p, pp);
+    default: return luM_default(ms, p, pp);
     }
 }
 
-static const char *luM_match(lu_MatchState *ms, const char *s, const char *p) {
+static const char *luM_match(lu_MatchState *ms, const char *p) {
+    const char *res, *entry = ms->s;
+    int         r = LU_OK;
     if (ms->matchdepth-- == 0) luaL_error(ms->L, "pattern too complex");
 init:                     /* using goto's to optimize tail recursion */
     if (p != ms->p_end) { /* end of pattern? */
-        utfint ch = 0;
-        int    r;
-        luU_decodechecked(ms->L, p, &ch);
-        r = luM_step(ms, s, p, ch, &s, &p);
-        if (r == LU_INIT) goto init;
-        if (r == LU_FAIL) s = NULL;
+        if ((r = luM_step(ms, p, &p)) == LU_INIT) goto init;
     }
-    return ms->matchdepth++, s;
+    res = (r == LU_FAIL) ? NULL : ms->s;
+    if (res == NULL) ms->s = entry; /* give the cursor back on failure */
+    return ms->matchdepth++, res;
 }
 
 static const char *luM_memfind(lu_Slice s1, lu_Slice s2) {
@@ -1738,8 +1716,9 @@ static int luM_findat(lu_MatchState *ms, const char *s, lua_Integer i, int f) {
     const char *res;
     lu_Slice    none = {NULL, NULL};
     ms->level = 0;
+    ms->s = s;
     assert(ms->matchdepth == LU_MAXCCALLS);
-    if ((res = luM_match(ms, s, ms->p)) != NULL) {
+    if ((res = luM_match(ms, ms->p)) != NULL) {
         if (f) {
             lua_pushinteger(L, i); /* start */
             lua_pushinteger(
@@ -1815,8 +1794,9 @@ static int luM_gmatch(lua_State *L) {
     for (src = s + pos; src <= es;) {
         const char *e;
         ms.level = 0;
+        ms.s = src;
         assert(ms.matchdepth == LU_MAXCCALLS);
-        if ((e = luM_match(&ms, src, p)) != NULL && e - s != last) {
+        if ((e = luM_match(&ms, p)) != NULL && e - s != last) {
             lua_pushinteger(L, e - s);
             lua_replace(L, lua_upvalueindex(3));
             lua_pushinteger(L, e - s);
@@ -1903,8 +1883,9 @@ static int luM_onematch(lu_MatchState *ms, luaL_Buffer *B, lu_Slice *src) {
     int          tr = ms->tr;
     lua_Integer *pn = ms->pn;
     ms->level = 0;
+    ms->s = s;
     assert(ms->matchdepth == LU_MAXCCALLS);
-    if ((e = luM_match(ms, s, p)) != NULL && e != ms->lastmatch) {
+    if ((e = luM_match(ms, p)) != NULL && e != ms->lastmatch) {
         (*pn)++;
         ms->changed |= luM_addvalue(ms, B, lu_newslice(s, e - s), tr);
         ms->lastmatch = e;
