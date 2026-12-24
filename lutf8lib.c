@@ -114,7 +114,8 @@ static int luU_range(lu_Slice s, lua_Integer *i, lua_Integer *j) {
     return *i < *j;
 }
 
-/* Indexed by top nibble of first byte in code unit */
+/* Sequence length by the top nibble of a lead byte; correct only for leads
+ * 0xC2..0xF4, as luU_invalidoffset checks first (-1: continuation byte) */
 static uint8_t lu_prefixlen[] = {1,  1,  1,  1,  1, 1, 1, 1,
                                  -1, -1, -1, -1, 2, 2, 3, 4};
 
@@ -128,12 +129,12 @@ static const char *luU_invalidseq(lu_Slice sl, uint8_t c) {
         if (((c3 = s[2]) & 0xC0) != 0x80) return s; /* not a continuation */
         if (needed_bytes == 3) {
             if (c == 0xE0 && c2 < 0xA0) return s;  /* Overlong 3-byte unit */
-            if (c == 0xED && c2 >= 0xA0) return s; /* Reserved codepoint */
+            if (c == 0xED && c2 >= 0xA0) return s; /* Surrogate */
         } else {
             c4 = *(s + 3);
             if ((c4 & 0xC0) != 0x80) return s;     /* 4th is not continuation */
             if (c == 0xF0 && c2 < 0x90) return s;  /* Overlong 4-byte unit */
-            if (c == 0xF4 && c2 >= 0x90) return s; /* Illegal codepoint */
+            if (c == 0xF4 && c2 >= 0x90) return s; /* Above U+10FFFF */
         }
     }
     return NULL;
@@ -262,7 +263,7 @@ static int luN_combine(utfint cp1, utfint cp2, utfint *dest) {
 }
 
 static int luN_isbothstarters(nfc_table *entry) {
-    /* data2 of the _1 reasons holds a canonical class, not a codepoint */
+    /* only for the _2 reasons are data1 and data2 both pieces of ch */
     return entry
         && (entry->reason == REASON_MUST_CONVERT_2
             || entry->reason == REASON_MAYBE_CONVERT_2)
@@ -667,10 +668,7 @@ static void luN_run(lu_NFC *ctx) {
     if (ctx->starter != (utfint)-1) luL_addutf8char(ctx->B, ctx->starter);
 }
 
-/* Grapheme cluster support */
-
-#define luG_hangultype(ch) luT_typein(hangul_table, ch)
-#define luG_indictype(ch)  luT_typein(indic_table, ch)
+/* Character classes, case mapping and width */
 
 #define X(cls, name) \
     static int luT_is##name(utfint ch) { return luT_in(name##_table, ch); }
@@ -1268,7 +1266,7 @@ typedef struct lu_MatchState {
     int          tr;         /* replacement type for gsub */
     lua_Integer *pn;         /* substitution counter for gsub */
     const char  *lastmatch;  /* end of last match in gsub */
-    int          changed;    /* whether gsub changed the string */
+    int          changed;    /* whether gsub replaced any match */
     lua_State   *L;          /* interpreter, for errors and results */
     int          level;      /* number of captures (open or closed) */
     const char  *ip;         /* start of the current match attempt */
@@ -1333,7 +1331,7 @@ static int luM_class(utfint c, utfint cl) {
 #undef X
     case 'g': res = luT_isgraph(c); break;
     case 'w': res = luT_isalnum(c); break;
-    case 'z': res = (c == 0); break; /* deprecated option */
+    case 'z': res = (c == 0); break; /* deprecated in Lua 5.2 */
     default: return (cl == c);
     }
     return (luT_islower(cl) ? res : !res);
@@ -1644,7 +1642,7 @@ static int luM_findpattern(lu_MatchState *m, lu_Slice c, lua_Integer i, int f) {
     const char *init = c.s;
     int         n, anchor = (*m->pat.s == '^');
     if (anchor) m->pat.s++;                 /* skip anchor character */
-    if (i < 0) i += luU_length(m->src) + 1; /* TODO not very good */
+    if (i < 0) i += luU_length(m->src) + 1; /* index of init */
     m->matchdepth = LU_MAXCCALLS;
     do {
         if ((n = luM_findat(m, init, i, f))) return n;
@@ -1823,6 +1821,8 @@ static int Lutf8_gsub(lua_State *L) {
     return lua_pushinteger(L, n), 2; /* number of substitutions */
 }
 
+/* validity and normalization interface */
+
 static int Lutf8_isvalid(lua_State *L) {
     lu_Slice    sl = lu_checkslice(L, 1);
     const char *s = sl.s, *e = sl.e;
@@ -1942,6 +1942,11 @@ static int Lutf8_normalize_nfc(lua_State *L) {
     luN_run(&ctx);
     return luaL_pushresult(&B), lua_pushboolean(L, 0), 2;
 }
+
+/* grapheme cluster interface */
+
+#define luG_hangultype(ch) luT_typein(hangul_table, ch)
+#define luG_indictype(ch)  luT_typein(indic_table, ch)
 
 typedef enum lu_GraphemeState {
     GS_NO,      /* no rule matched: cluster ends */
