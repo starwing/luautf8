@@ -50,6 +50,7 @@ static size_t luU_encode(char *buff, utfint x) {
 }
 
 static const char *luU_decode(const char *s, utfint *val, int strict) {
+    /* smallest value for each continuation count; below it is overlong */
     static const utfint limits[] = {~0u,      0x80u,     0x800u,
                                     0x10000u, 0x200000u, 0x4000000u};
     int                 c = lu_u8(s[0]);
@@ -59,11 +60,13 @@ static const char *luU_decode(const char *s, utfint *val, int strict) {
         res = c;
     else {
         int count = 0;
+        /* no length needed: a string's final NUL is not a continuation */
         for (; c & 0x40; c <<= 1) {
             int cc = lu_u8(s[++count]);
             if ((cc & 0xC0) != 0x80) return NULL; /* not a continuation byte */
             res = (res << 6) | (cc & 0x3F);
         }
+        /* c holds the lead byte's bits shifted left once per continuation */
         res |= ((utfint)(c & 0x7F) << (count * 5));
         if (res > LU_UTF8_MAX || res < limits[count])
             return NULL; /* invalid byte sequence */
@@ -794,6 +797,7 @@ static int Lutf8_reverse(lua_State *L) {
             luaL_addlstring(&B, prev, e - prev);
         }
     } else {
+        /* e stays put over marks, so they are copied out with their base */
         for (prev = e; s < prev; prev = pprev) {
             utfint code = 0;
             pprev = luU_prev(s, prev), assert(pprev);
@@ -1230,7 +1234,7 @@ static int Lutf8_ncasecmp(lua_State *L) {
     const char *s2 = sl2.s, *e2 = sl2.e;
     while (s1 < e1 || s2 < e2) {
         utfint ch1 = 0, ch2 = 0;
-        if (s1 == e1)
+        if (s1 == e1) /* the string that ends first is the smaller */
             ch2 = 1;
         else if (s2 == e2)
             ch1 = 1;
@@ -1309,7 +1313,7 @@ static const char *luM_classend(lu_MatchState *ms, const char *p) {
         if (p == ms->pat.e)
             luaL_error(ms->L, "malformed pattern (ends with " LU_QL("%%") ")");
         return luU_next(p, ms->pat.e);
-    case '[':
+    case '[': /* bytewise: no continuation byte equals ']' or '%' */
         if (*p == '^') p++;
         do { /* look for a `]' */
             if (p == ms->pat.e)
@@ -1848,6 +1852,7 @@ static int Lutf8_invalidoffset(lua_State *L) {
 static void luU_skipinvalid(lu_Slice *s, const char **pinvalid) {
     const char *e = s->e, *invalid = *pinvalid;
     s->s = invalid;
+    /* luU_invalidoffset returns s->s itself while that byte is invalid */
     while (s->s == invalid)
         s->s++, invalid = luU_invalidoffset(lu_newslice(s->s, e - s->s));
     *pinvalid = invalid;
@@ -2025,6 +2030,7 @@ static void luG_extendscan(lu_GraphemeCtx *ctx) {
             }
             break;
         } else {
+            /* only marks and skin tones (U+1F3FB..U+1F3FF) extend it */
             if (!luT_in(compose_table, probed_ch)
                 && (probed_ch < 0x1F3FB || probed_ch > 0x1F3FF))
                 break;
@@ -2054,6 +2060,7 @@ static int luG_extend(lu_GraphemeCtx *ctx) {
     }
     if (luT_in(spacing_mark_table, ctx->next_ch)) return GS_BIND;
     if (luT_in(prepend_table, ctx->ch)) return GS_BIND;
+    /* a regional indicator pair; 0xFFFE, a noncharacter, keeps out a third */
     if (ctx->ch >= 0x1F1E6 && ctx->ch <= 0x1F1FF && ctx->next_ch >= 0x1F1E6
         && ctx->next_ch <= 0x1F1FF)
         return (ctx->p = ctx->next_p, ctx->ch = 0xFFFE), GS_CONTINUE;
