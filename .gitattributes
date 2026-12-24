@@ -1,2 +1,3 @@
 *.h linguist-language=C
-
+unidata.h linguist-generated=true
+*.bat text eol=crlf
