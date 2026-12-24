@@ -38,8 +38,21 @@ jobs:
           luarocksVersion: "3.13.0"
       - name: Build
         run: |
-          luarocks make $ROCKSPEC CFLAGS="-O3 -fPIC -Wall -Wextra --coverage" LIBFLAG="-shared --coverage"
+          luarocks make $ROCKSPEC CFLAGS="-O3 -fPIC -Wall -Wextra" LIBFLAG="-shared"
       - name: Run Tests
+        run: |
+          lua test.lua && lua test_pm.lua && lua test_compat.lua
+      # Coverage build: the flags `just cov` uses, with -DNDEBUG so the
+      # asserts stay out of the coverage data.  --no-install keeps the built
+      # module in the repository root for LUA_CPATH.
+      - name: Build with coverage
+        run: |
+          luarocks make --no-install --deps-mode=none $ROCKSPEC \
+            CFLAGS="-O1 -g --coverage -fPIC -Wall -Wextra -DNDEBUG" \
+            LDFLAGS="--coverage"
+      - name: Run Tests with coverage
+        env:
+          LUA_CPATH: "./?.so;;"
         run: |
           lua test.lua && lua test_pm.lua && lua test_compat.lua
       - name: Run LCov

@@ -900,15 +900,15 @@ lu_converters(X)
 
 /* unicode extra interface */
 
-static void luE_error(lua_State *L, const char *s) {
+static int luE_error(lua_State *L, const char *s) {
     utfint      ch;
     const char *e = luU_decode(s, &ch, 1);
     /* show the whole character, or the byte value if it is not printable */
     if (e != NULL && ch >= 0x20 && (ch < 0x7F || ch >= 0xA0)) {
         lua_pushlstring(L, s, e - s);
-        luaL_error(L, "invalid escape '%s'", lua_tostring(L, -1));
+        return luaL_error(L, "invalid escape '%s'", lua_tostring(L, -1));
     }
-    luaL_error(L, "invalid escape '<\\%d>'", (unsigned char)*s);
+    return luaL_error(L, "invalid escape '<\\%d>'", (unsigned char)*s);
 }
 
 static int luE_digit(utfint ch, int base) {
