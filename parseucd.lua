@@ -198,21 +198,15 @@ local function parse_HangulSyllableType()
     return ranges
 end
 
-local function parse_NormalizationProps(prop, ucd)
+local function parse_NormalizationProps(prop)
     local codepoints, values = {}, {}
 
-    for line in io.lines() do
-        local cps, property, tail = line:match "^([%x%.]+)%s*;%s*([%w%_]+)(.*)$"
+    for ln in io.lines() do
+        local first, last, fields = parse_line(ln)
+        local property, value = (fields or ""):match "^([%w_]+);? ?(.*)$"
         if property == prop then
-            local value = tail:match "^%s*;%s*(%w+)"
-            local from = cps:match "^%x+"
-            local to = cps:match "%.%.(%x+)$"
-            if not to then to = from end
-
-            from = tonumber(from, 16)
-            to = tonumber(to, 16)
-
-            for cp = from, to, 1 do
+            for cp = first, last do
+                assert(not values[cp], ("U+%04X has %s twice"):format(cp, prop))
                 codepoints[#codepoints + 1] = cp
                 values[cp] = value
             end
@@ -667,7 +661,7 @@ do
     io.write("UD_STATIC nfc_table nfc_quickcheck_table[] = {\n")
 
     io.input "UCD/DerivedNormalizationProps.txt"
-    local qc_list, qc_values = parse_NormalizationProps('NFC_QC', ucd)
+    local qc_list, qc_values = parse_NormalizationProps('NFC_QC')
     local check = row_checker("nfc_quickcheck")
     for _, cp in ipairs(qc_list) do
         local data = get_ucd(cp, ucd)
