@@ -1621,10 +1621,7 @@ static const char *luM_match(lu_MatchState *ms, const char *p) {
     const char *res, *entry = ms->cur;
     int         r = LU_OK;
     if (ms->matchdepth-- == 0) luaL_error(ms->L, "pattern too complex");
-init:                     /* using goto's to optimize tail recursion */
-    if (p != ms->pat.e) { /* end of pattern? */
-        if ((r = luM_step(ms, p, &p)) == LU_INIT) goto init;
-    }
+    while (p != ms->pat.e && (r = luM_step(ms, p, &p)) == LU_INIT) continue;
     res = (r == LU_FAIL) ? NULL : ms->cur;
     if (res == NULL) ms->cur = entry; /* give the cursor back on failure */
     return ms->matchdepth++, res;
