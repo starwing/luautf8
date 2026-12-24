@@ -120,6 +120,10 @@ jobs:
           unzip -q UCD.zip -d UCD
           lua parseucd.lua
           git diff --exit-code unidata.h
+      # The .clang-format options need clang-format 22 or later.
+      - name: Check formatting
+        run: |
+          pipx run --spec clang-format==22.1.8 clang-format --dry-run --Werror lutf8lib.c
   finish:
     needs: test_ubuntu
     runs-on: ubuntu-latest
