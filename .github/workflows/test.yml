@@ -25,15 +25,15 @@ jobs:
         luaVersion: ["5.1", "5.2", "5.3", "5.4.8", "5.5.0", "luajit-openresty"]
         os: ["ubuntu-latest"]
     steps:
-      - uses: actions/checkout@master
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup LCov
-        uses: hrishikesh-kadam/setup-lcov@v1
+        uses: hrishikesh-kadam/setup-lcov@6c1aa0cc9e1c02f9f58f01ac599f1064ccc83470 # v1.1.0
       - name: Install Lua ${{ matrix.luaVersion }}
-        uses: leafo/gh-actions-lua@master
+        uses: leafo/gh-actions-lua@32909a2dea0a48c433aec79e7fcd31b4cd55800f # v13.1.0
         with:
           luaVersion: ${{ matrix.luaVersion }}
       - name: Install Luarocks
-        uses: leafo/gh-actions-luarocks@master
+        uses: leafo/gh-actions-luarocks@1c4a92caecc8f6850f673cbadfd57b3e555417ce # v6.1.1
         with:
           luarocksVersion: "3.13.0"
       - name: Build
@@ -61,7 +61,7 @@ jobs:
           lcov -c -d . -o coverage/lcov.info.all
           lcov -r coverage/lcov.info.all '/usr/*' -o coverage/lcov.info
       - name: Coveralls
-        uses: coverallsapp/github-action@v2
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           flag-name: run-${{ matrix.luaVersion }}
@@ -72,7 +72,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Coveralls Finished
-      uses: coverallsapp/github-action@v2
+      uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
       with:
         github-token: ${{ secrets.github_token }}
         parallel-finished: true
