@@ -252,7 +252,7 @@ If `ambiwidth` is given, characters with ambiguous width (East Asian Ambiguous) 
 
 If `default` is given, it will be used as the width for unprintable characters. The default for `default` is 0. Neither `ambiwidth` nor `default` may be negative.
 
-The width of fullwidth/doublewidth characters is 2, and the width of most other characters is 1.
+The width of fullwidth/doublewidth characters is 2, and the width of most other characters is 1. Non-spacing and enclosing marks (such as U+0301) and default-ignorable characters (such as U+200B) have width `default`.
 
 `i` and `j` can be negative, counting from the end of `s`. `i` must lie from 1 to `#s + 1` and `j` must not be greater than `#s`; otherwise an error is raised. If `i` is after `j`, the range is empty and its width is 0. Invalid UTF-8 in the range, including encoded surrogates and code points above U+10FFFF, raises an error.
 
