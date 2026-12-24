@@ -115,7 +115,8 @@ jobs:
           UCD_VERSION: "17.0.0"
           UCD_SHA256: 2066d1909b2ea93916ce092da1c0ee4808ea3ef8407c94b4f14f5b7eb263d28e
         run: |
-          curl -fsSL -o UCD.zip "https://www.unicode.org/Public/$UCD_VERSION/ucd/UCD.zip"
+          curl -fsSL --proto =https --proto-redir =https -o UCD.zip \
+            "https://www.unicode.org/Public/$UCD_VERSION/ucd/UCD.zip"
           echo "$UCD_SHA256  UCD.zip" | sha256sum -c -
           unzip -q UCD.zip -d UCD
           lua parseucd.lua
