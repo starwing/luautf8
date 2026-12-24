@@ -302,16 +302,12 @@ local function diff_ranges(base, sub, force)
 end
 --]]
 
+-- ucd is sorted by code point and has gaps, so cp is at index cp + 1 or below
 local function get_ucd(cp, ucd)
-    local data = ucd[cp + 1]
-    if data.cp > cp then
-        local i = cp
-        while data.cp > cp do
-            data = ucd[i]
-            i = i - 1
-        end
-    end
-    return data
+    local i = math.min(cp + 1, #ucd)
+    while i > 1 and ucd[i].cp > cp do i = i - 1 end
+    assert(ucd[i].cp == cp, ("U+%04X is not in UnicodeData.txt"):format(cp))
+    return ucd[i]
 end
 
 -- lutf8lib.c binary-searches every table, so its rows must be sorted and disjoint
