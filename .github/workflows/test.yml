@@ -98,6 +98,28 @@ jobs:
         run: |
           export LD_PRELOAD="$(gcc -print-file-name=libasan.so)"
           lua test.lua && lua test_pm.lua && lua test_compat.lua
+  # Checks on the repository itself, independent of the Lua version.
+  checks:
+    if: "! contains(toJSON(github.event.commits.*.message), '[skip ci]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Lua 5.4.8
+        uses: leafo/gh-actions-lua@32909a2dea0a48c433aec79e7fcd31b4cd55800f # v13.1.0
+        with:
+          luaVersion: "5.4.8"
+      # parseucd.lua must reproduce the committed unidata.h from the Unicode
+      # data.  When moving to a new Unicode version, update both values.
+      - name: Regenerate unidata.h
+        env:
+          UCD_VERSION: "17.0.0"
+          UCD_SHA256: 2066d1909b2ea93916ce092da1c0ee4808ea3ef8407c94b4f14f5b7eb263d28e
+        run: |
+          curl -fsSL -o UCD.zip "https://www.unicode.org/Public/$UCD_VERSION/ucd/UCD.zip"
+          echo "$UCD_SHA256  UCD.zip" | sha256sum -c -
+          unzip -q UCD.zip -d UCD
+          lua parseucd.lua
+          git diff --exit-code unidata.h
   finish:
     needs: test_ubuntu
     runs-on: ubuntu-latest
