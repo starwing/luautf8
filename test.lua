@@ -954,6 +954,18 @@ end
 local normalization_test_cases = {}
 -- the Unicode test files sit next to this script
 local dir = arg and arg[0]:match "^(.*[/\\])" or ""
+-- and must be for the Unicode version that unidata.h was generated from
+local function unicode_version(name, pattern)
+   local vf = assert(io.open(dir .. name, 'r'))
+   local v = vf:read(200):match(pattern)
+   vf:close()
+   return v
+end
+local ucd_version = assert(unicode_version('unidata.h', "from Unicode (%d+%.%d+%.%d+)"))
+for _, name in ipairs { 'NormalizationTest', 'GraphemeBreakTest' } do
+   local v = unicode_version(name .. '.txt', "^# " .. name .. "%-(%d+%.%d+%.%d+)%.txt")
+   assert(v == ucd_version, name .. ".txt is for Unicode " .. tostring(v) .. ", unidata.h for " .. ucd_version)
+end
 local f = assert(io.open(dir .. 'NormalizationTest.txt', 'r'))
 local eof = false -- the Unicode test files end with "# EOF"
 for line in f:lines() do
