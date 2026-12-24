@@ -42,6 +42,16 @@ assert(utf8.find('a\0a\0a\0a\0\0ab', 'b\0') == nil) -- check ending
 assert(utf8.find('', '\0') == nil)
 assert(utf8.find('alo123alo', '12') == 4)
 assert(utf8.find('alo123alo', '^12') == nil)
+-- a plain search matches raw bytes, but reports only matches of whole
+-- characters
+assert(utf8.find("你好", "\189", 1, true) == nil)
+assert(utf8.find("你好", "\189") == nil)
+assert(utf8.find("你好", "\228\189", 1, true) == nil)
+assert(utf8.find("你好", "好", 1, true) == 2)
+assert(utf8.find("a\128\128b", "a") == nil)
+assert(utf8.find("a\128a", "a") == 2)
+assert(utf8.find("a\255b", "\255", 1, true) == 2)
+assert(utf8.find("\189好", "\189", 1, true) == 1)
 
 assert(utf8.match("aaab", ".*b") == "aaab")
 assert(utf8.match("aaa", ".*a") == "aaa")

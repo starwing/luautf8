@@ -59,7 +59,9 @@ As in Lua 5.4, `utf8.gmatch` accepts an optional `init` argument.
 Positions in these functions count characters, not bytes: the `i` and `j`
 of `utf8.sub`, the `init` of `utf8.find`, `utf8.match` and `utf8.gmatch`,
 the positions `utf8.find` returns, and position captures `()`. For example,
-`utf8.find("中国abc", "abc")` returns 3 and 5.
+`utf8.find("中国abc", "abc")` returns 3 and 5. A plain search (`plain`
+true, or a pattern with no special characters) reports only matches of whole
+characters, so `utf8.find("你好", "\189")` returns nil.
 
 Pattern classes use Unicode properties instead of the C locale: for
 example, `%a` matches `"中"`, `%d` matches any decimal digit such as
