@@ -67,6 +67,37 @@ jobs:
           flag-name: run-${{ matrix.luaVersion }}
           fail-on-error: false
           parallel: true
+  # The tests again, with lutf8lib.c built with AddressSanitizer and
+  # UndefinedBehaviorSanitizer; any report fails the run.  The interpreter
+  # is not instrumented, so the ASan runtime is preloaded into it.
+  sanitize:
+    if: "! contains(toJSON(github.event.commits.*.message), '[skip ci]')"
+    runs-on: ubuntu-latest
+    env:
+      ROCKSPEC: rockspecs/luautf8-scm-1.rockspec
+      SANITIZE: -fsanitize=address,undefined -fno-sanitize-recover=undefined
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Lua 5.4.8
+        uses: leafo/gh-actions-lua@32909a2dea0a48c433aec79e7fcd31b4cd55800f # v13.1.0
+        with:
+          luaVersion: "5.4.8"
+      - name: Install Luarocks
+        uses: leafo/gh-actions-luarocks@1c4a92caecc8f6850f673cbadfd57b3e555417ce # v6.1.1
+        with:
+          luarocksVersion: "3.13.0"
+      - name: Build with sanitizers
+        run: |
+          luarocks make --no-install --deps-mode=none $ROCKSPEC \
+            CFLAGS="-O1 -g -fPIC -fno-omit-frame-pointer $SANITIZE" \
+            LIBFLAG="-shared $SANITIZE" LDFLAGS="$SANITIZE"
+      - name: Run Tests with sanitizers
+        env:
+          LUA_CPATH: "./?.so;;"
+          ASAN_OPTIONS: detect_leaks=0
+        run: |
+          export LD_PRELOAD="$(gcc -print-file-name=libasan.so)"
+          lua test.lua && lua test_pm.lua && lua test_compat.lua
   finish:
     needs: test_ubuntu
     runs-on: ubuntu-latest
