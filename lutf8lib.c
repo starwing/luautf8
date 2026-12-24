@@ -1485,8 +1485,8 @@ static int luM_escapedfrontier(lu_MatchState *ms, const char **p) {
     ep = luM_classend(ms, *p);
     set = lu_newslice(*p, ep - 1 - *p);
     if (ms->cur != ms->src.s)
-        luU_decode(luU_prev(ms->src.s, ms->cur), &previous, 0);
-    if (ms->cur != ms->src.e) luU_decode(ms->cur, &current, 0);
+        luU_decodechecked(ms->L, luU_prev(ms->src.s, ms->cur), &previous);
+    if (ms->cur != ms->src.e) luU_decodechecked(ms->L, ms->cur, &current);
     if (!luM_bracketclass(ms, previous, set)
         && luM_bracketclass(ms, current, set))
         return (*p = ep), LU_INIT;
