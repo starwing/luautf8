@@ -120,6 +120,9 @@ exactly one UTF-8 byte sequence, for use with the `string` functions, as in
 read their patterns as UTF-8, so they raise an error for it; match one
 character with `"."` there instead.
 
+`utf8.version` is the version of this module as a string, such as
+`"0.3.0"`. Lua's `utf8` library has no such field.
+
 Some routines are new, providing Unicode-specific functions:
 
 ### `utf8.escape(s)`

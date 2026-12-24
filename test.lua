@@ -787,6 +787,9 @@ do
    assert_error(function() utf8.find("abc", utf8.charpattern) end, "invalid UTF%-8 code")
 end
 
+-- test version
+assert(utf8.version:match "^%d+%.%d+%.%d+$")
+
 
 -- test isvalid
 local good_strings = {
