@@ -392,7 +392,7 @@ static void luN_stableinsert(uint32_t *v, size_t size, size_t i) {
     }
 }
 
-static void luL_addutf8char(luaL_Buffer *b, utfint ch);
+static void luL_addutf8char(luaL_Buffer *B, utfint ch);
 
 /*
  * NFC conversion works on one starter plus the following combining-mark run
@@ -405,7 +405,7 @@ static void luL_addutf8char(luaL_Buffer *b, utfint ch);
  */
 typedef struct lu_NFC {
     lua_State   *L;               /* interpreter: errors, vector */
-    luaL_Buffer *buff;            /* output buffer being filled */
+    luaL_Buffer *B;               /* output buffer being filled */
     const char  *s, *e, *to_copy; /* input cursor, end, copy start */
     utfint       starter, ch;     /* current starter, current ch */
     int          canon_cls, prev_cc, fixedup; /* class of ch, prev; changed */
@@ -510,12 +510,11 @@ static int luN_fixone(lu_NFC *ctx, size_t i) {
 static void luN_emit(lu_NFC *ctx) {
     size_t i;
     if (ctx->fixedup) {
-        if (ctx->starter != (utfint)-1)
-            luL_addutf8char(ctx->buff, ctx->starter);
+        if (ctx->starter != (utfint)-1) luL_addutf8char(ctx->B, ctx->starter);
         for (i = 0; i < ctx->vec_size; i++)
-            luL_addutf8char(ctx->buff, ctx->vector[i] >> 8);
+            luL_addutf8char(ctx->B, ctx->vector[i] >> 8);
     } else {
-        luaL_addlstring(ctx->buff, ctx->to_copy, ctx->s - ctx->to_copy);
+        luaL_addlstring(ctx->B, ctx->to_copy, ctx->s - ctx->to_copy);
     }
 }
 
@@ -594,7 +593,7 @@ static void luN_nextstarter(lu_NFC *ctx) {
             }
         }
     }
-    if (!ctx->fixedup) luL_addutf8char(ctx->buff, ctx->starter);
+    if (!ctx->fixedup) luL_addutf8char(ctx->B, ctx->starter);
 }
 
 static void luN_splitconvert(lu_NFC *ctx, utfint conv1, utfint conv2) {
@@ -657,9 +656,8 @@ static int luN_starter(lu_NFC *ctx, const char *new_s) {
     return luN_convertstarter(ctx), 0;
 }
 
-static void luN_init(lu_NFC *c, lua_State *L, luaL_Buffer *b, lu_Slice v) {
-    c->L = L;
-    c->buff = b;
+static void luN_init(lu_NFC *c, lua_State *L, luaL_Buffer *B, lu_Slice v) {
+    c->L = L, c->B = B;
     c->s = v.s, c->e = v.e;
     c->to_copy = v.s;
     c->starter = (utfint)-1, c->ch = 0;
@@ -698,7 +696,7 @@ static void luN_run(lu_NFC *ctx) {
         ctx->s = ns, ctx->prev_cc = ctx->canon_cls;
     }
     if (ctx->vec_size && luN_process(ctx)) return;
-    if (ctx->starter != (utfint)-1) luL_addutf8char(ctx->buff, ctx->starter);
+    if (ctx->starter != (utfint)-1) luL_addutf8char(ctx->B, ctx->starter);
 }
 
 /* Grapheme cluster support */
@@ -794,10 +792,10 @@ static const char *luU_decodechecked(lua_State *L, const char *p, utfint *pv) {
     return p;
 }
 
-static void luL_addutf8char(luaL_Buffer *b, utfint ch) {
+static void luL_addutf8char(luaL_Buffer *B, utfint ch) {
     char   buff[LU_BUFFSZ];
     size_t n = luU_encode(buff, ch);
-    luaL_addlstring(b, buff + LU_BUFFSZ - n, n);
+    luaL_addlstring(B, buff + LU_BUFFSZ - n, n);
 }
 
 static lua_Integer luB_relat(lua_Integer pos, size_t len) {
@@ -848,15 +846,15 @@ static int Lutf8_sub(lua_State *L) {
 }
 
 static int Lutf8_reverse(lua_State *L) {
-    luaL_Buffer b;
+    luaL_Buffer B;
     lu_Slice    sl = lu_checkslice(L, 1);
     const char *prev, *pprev, *e = sl.e, *s = sl.s;
     int         lax = lua_toboolean(L, 2);
-    luaL_buffinit(L, &b);
+    luaL_buffinit(L, &B);
     if (lax) {
         for (prev = e; s < prev; e = prev) {
             prev = luU_prev(s, prev);
-            luaL_addlstring(&b, prev, e - prev);
+            luaL_addlstring(&B, prev, e - prev);
         }
     } else {
         for (prev = e; s < prev; prev = pprev) {
@@ -866,13 +864,13 @@ static int Lutf8_reverse(lua_State *L) {
                 return luaL_error(L, "invalid UTF-8 code");
             if (luU_invalidcp(code)) return luaL_error(L, "invalid UTF-8 code");
             if (code < compose_table[0].first || !luT_iscompose(code)) {
-                luaL_addlstring(&b, pprev, e - pprev);
+                luaL_addlstring(&B, pprev, e - pprev);
                 e = pprev;
             }
         }
-        luaL_addlstring(&b, s, e - s); /* marks with no base before them */
+        luaL_addlstring(&B, s, e - s); /* marks with no base before them */
     }
-    return luaL_pushresult(&b), 1;
+    return luaL_pushresult(&B), 1;
 }
 
 static int Lutf8_byte(lua_State *L) {
@@ -925,15 +923,15 @@ static int Lutf8_codepoint(lua_State *L) {
 
 static int Lutf8_char(lua_State *L) {
     int         i, n = lua_gettop(L);
-    luaL_Buffer b;
-    luaL_buffinit(L, &b);
+    luaL_Buffer B;
+    luaL_buffinit(L, &B);
     for (i = 1; i <= n; ++i) {
         lua_Integer code = luaL_checkinteger(L, i);
         luaL_argcheck(
                 L, 0 <= code && code <= LU_UTF8_MAX, i, "value out of range");
-        luL_addutf8char(&b, (utfint)code);
+        luL_addutf8char(&B, (utfint)code);
     }
-    return luaL_pushresult(&b), 1;
+    return luaL_pushresult(&B), 1;
 }
 
 #define X(name)                                                 \
@@ -946,18 +944,18 @@ static int Lutf8_char(lua_State *L) {
                     "value out of range");                      \
             lua_pushinteger(L, lu_to##name((utfint)code));      \
         } else if (t == LUA_TSTRING) {                          \
-            luaL_Buffer b;                                      \
+            luaL_Buffer B;                                      \
             lu_Slice    sl = lu_checkslice(L, 1);               \
             const char *s = sl.s, *e = sl.e;                    \
-            luaL_buffinit(L, &b);                               \
+            luaL_buffinit(L, &B);                               \
             while (s < e) {                                     \
                 utfint ch = 0;                                  \
                 s = luU_decodechecked(L, s, &ch);               \
                 if (luU_invalidcp(ch))                          \
                     return luaL_error(L, "invalid UTF-8 code"); \
-                luL_addutf8char(&b, lu_to##name(ch));           \
+                luL_addutf8char(&B, lu_to##name(ch));           \
             }                                                   \
-            luaL_pushresult(&b);                                \
+            luaL_pushresult(&B);                                \
         } else                                                  \
             return luL_typeerror(L, 1, "number/string");        \
         return 1;                                               \
@@ -1039,15 +1037,15 @@ static void luE_prefix(lua_State *L, lu_Slice *sl, utfint *ch) {
 
 static int Lutf8_escape(lua_State *L) {
     lu_Slice    sl = lu_checkslice(L, 1);
-    luaL_Buffer b;
-    luaL_buffinit(L, &b);
+    luaL_Buffer B;
+    luaL_buffinit(L, &B);
     while (sl.s < sl.e) {
         utfint ch = 0;
         sl.s = luU_decodechecked(L, sl.s, &ch);
         if (ch == '%') luE_prefix(L, &sl, &ch);
-        luL_addutf8char(&b, ch);
+        luL_addutf8char(&B, ch);
     }
-    return luaL_pushresult(&b), 1;
+    return luaL_pushresult(&B), 1;
 }
 
 static int Lutf8_insert(lua_State *L) {
@@ -1055,7 +1053,7 @@ static int Lutf8_insert(lua_State *L) {
     const char *s = sl.s, *e = sl.e;
     size_t      sublen;
     const char *subs;
-    luaL_Buffer b;
+    luaL_Buffer B;
     int         nargs = 2;
     const char *first = e;
     if (lua_gettop(L) > 2) {
@@ -1066,11 +1064,11 @@ static int Lutf8_insert(lua_State *L) {
     }
     subs = luaL_checklstring(L, nargs, &sublen);
     if (sublen == 0) return lua_settop(L, 1), 1;
-    luaL_buffinit(L, &b);
-    luaL_addlstring(&b, s, first - s);
-    luaL_addlstring(&b, subs, sublen);
-    luaL_addlstring(&b, first, e - first);
-    return luaL_pushresult(&b), 1;
+    luaL_buffinit(L, &B);
+    luaL_addlstring(&B, s, first - s);
+    luaL_addlstring(&B, subs, sublen);
+    luaL_addlstring(&B, first, e - first);
+    return luaL_pushresult(&B), 1;
 }
 
 static int Lutf8_remove(lua_State *L) {
@@ -1078,13 +1076,13 @@ static int Lutf8_remove(lua_State *L) {
     const char *s = sl.s, *e = sl.e;
     lua_Integer posi = luaL_optinteger(L, 2, -1);
     lua_Integer posj = luaL_optinteger(L, 3, -1);
-    luaL_Buffer b;
+    luaL_Buffer B;
     if (!luU_range(lu_newslice(s, e - s), &posi, &posj))
         return lua_settop(L, 1), 1;
-    luaL_buffinit(L, &b);
-    luaL_addlstring(&b, s, posi);
-    luaL_addlstring(&b, s + posj, e - s - posj);
-    return luaL_pushresult(&b), 1;
+    luaL_buffinit(L, &B);
+    luaL_addlstring(&B, s, posi);
+    luaL_addlstring(&B, s + posj, e - s - posj);
+    return luaL_pushresult(&B), 1;
 }
 
 static const char *luB_at(lu_Slice v, lua_Integer o, lua_Integer i) {
@@ -1764,8 +1762,7 @@ static int luM_findpattern(lu_MatchState *m, lu_Slice c, lua_Integer i, int f) {
     do {
         if ((n = luM_findat(m, init, i, f))) return n;
         if (init == es) return 0;
-        i += 1;
-        init = luU_next(init, es);
+        i += 1, init = luU_next(init, es);
     } while (!anchor);
     return 0;
 }
@@ -1846,14 +1843,14 @@ static int Lutf8_gmatch(lua_State *L) {
     return lua_pushcclosure(L, luM_gmatch, 4), 1;
 }
 
-static void luM_adds(lu_MatchState *ms, luaL_Buffer *b, lu_Slice s) {
+static void luM_adds(lu_MatchState *ms, luaL_Buffer *B, lu_Slice s) {
     lu_Slice    newsl = lu_toslice(ms->L, 3);
     const char *news = newsl.s, *new_end = newsl.e;
     while (news < new_end) {
         utfint ch = 0;
         news = luU_decodechecked(ms->L, news, &ch);
         if (ch != LU_ESC)
-            luL_addutf8char(b, ch);
+            luL_addutf8char(B, ch);
         else {
             news = luU_decodechecked(ms->L, news, &ch); /* skip ESC */
             if (ch < '0' || ch > '9') {
@@ -1863,18 +1860,18 @@ static void luM_adds(lu_MatchState *ms, luaL_Buffer *b, lu_Slice s) {
                             "invalid use of " LU_QL(
                                     "%c") " in replacement string",
                             LU_ESC);
-                luL_addutf8char(b, ch);
+                luL_addutf8char(B, ch);
             } else if (ch == '0')
-                luaL_addlstring(b, s.s, s.e - s.s);
+                luaL_addlstring(B, s.s, s.e - s.s);
             else {
                 luM_pushone(ms, ch - '1', s);
-                luaL_addvalue(b); /* add capture to accumulated result */
+                luaL_addvalue(B); /* add capture to accumulated result */
             }
         }
     }
 }
 
-static int luM_addvalue(lu_MatchState *ms, luaL_Buffer *b, lu_Slice s, int tr) {
+static int luM_addvalue(lu_MatchState *ms, luaL_Buffer *B, lu_Slice s, int tr) {
     lua_State *L = ms->L;
     int        n;
     switch (tr) {
@@ -1887,19 +1884,19 @@ static int luM_addvalue(lu_MatchState *ms, luaL_Buffer *b, lu_Slice s, int tr) {
         luM_pushone(ms, 0, s);
         lua_gettable(L, 3);
         break;
-    default: /* LUA_TNUMBER or LUA_TSTRING */ return luM_adds(ms, b, s), 1;
+    default: /* LUA_TNUMBER or LUA_TSTRING */ return luM_adds(ms, B, s), 1;
     }
     if (!lua_toboolean(L, -1)) { /* nil or false? */
         lua_pop(L, 1);
-        return luaL_addlstring(b, s.s, s.e - s.s), 0; /* keep original text */
+        return luaL_addlstring(B, s.s, s.e - s.s), 0; /* keep original text */
     }
     if (!lua_isstring(L, -1))
         return luaL_error(
                 L, "invalid replacement value (a %s)", luaL_typename(L, -1));
-    return luaL_addvalue(b), 1; /* add result to accumulator */
+    return luaL_addvalue(B), 1; /* add result to accumulator */
 }
 
-static int luM_onematch(lu_MatchState *ms, luaL_Buffer *b, lu_Slice *src) {
+static int luM_onematch(lu_MatchState *ms, luaL_Buffer *B, lu_Slice *src) {
     const char  *s = src->s, *es = src->e, *p = ms->p;
     const char  *e;
     utfint       ch;
@@ -1909,13 +1906,13 @@ static int luM_onematch(lu_MatchState *ms, luaL_Buffer *b, lu_Slice *src) {
     assert(ms->matchdepth == LU_MAXCCALLS);
     if ((e = luM_match(ms, s, p)) != NULL && e != ms->lastmatch) {
         (*pn)++;
-        ms->changed |= luM_addvalue(ms, b, lu_newslice(s, e - s), tr);
+        ms->changed |= luM_addvalue(ms, B, lu_newslice(s, e - s), tr);
         ms->lastmatch = e;
         return (src->s = e), 1;
     }
     if (s < es) {
         s = luU_decodechecked(ms->L, s, &ch);
-        luL_addutf8char(b, ch);
+        luL_addutf8char(B, ch);
         return (src->s = s), 1;
     }
     return 0;
@@ -1931,13 +1928,13 @@ static int Lutf8_gsub(lua_State *L) {
     int           anchor = (*p == '^');
     lua_Integer   n = 0;
     lu_MatchState ms;
-    luaL_Buffer   b;
+    luaL_Buffer   B;
     luaL_argcheck(
             L,
             tr == LUA_TNUMBER || tr == LUA_TSTRING || tr == LUA_TFUNCTION
                     || tr == LUA_TTABLE,
             3, "string/function/table expected");
-    luaL_buffinit(L, &b);
+    luaL_buffinit(L, &B);
     if (anchor) p++; /* skip anchor character */
     ms.L = L;
     ms.matchdepth = LU_MAXCCALLS;
@@ -1947,15 +1944,13 @@ static int Lutf8_gsub(lua_State *L) {
     ms.pn = &n;
     ms.lastmatch = NULL;
     ms.changed = 0;
-    while (n < max_s) {
-        if (!luM_onematch(&ms, &b, &sl)) break;
-        if (anchor) break;
-    }
+    while (n < max_s)
+        if (!luM_onematch(&ms, &B, &sl) || anchor) break;
     if (!ms.changed)
         lua_pushvalue(L, 1); /* return original string */
     else {
-        luaL_addlstring(&b, sl.s, es - sl.s);
-        luaL_pushresult(&b);
+        luaL_addlstring(&B, sl.s, es - sl.s);
+        luaL_pushresult(&B);
     }
     return lua_pushinteger(L, n), 2; /* number of substitutions */
 }
@@ -1992,19 +1987,19 @@ static void luU_skipinvalid(lu_Slice *s, const char **pinvalid) {
 static int luU_cleanreplace(lua_State *L, lu_Slice s, lu_Slice r) {
     const char *invalid = luU_invalidoffset(s);
     const char *e = s.e;
-    luaL_Buffer buff;
-    luaL_buffinit(L, &buff);
+    luaL_Buffer B;
+    luaL_buffinit(L, &B);
     for (;;) {
         /* Invariant: 's' points to first GOOD byte not in output buffer,
          * 'invalid' points to first BAD byte after that */
-        luaL_addlstring(&buff, s.s, invalid - s.s);
-        luaL_addlstring(&buff, r.s, r.e - r.s);
+        luaL_addlstring(&B, s.s, invalid - s.s);
+        luaL_addlstring(&B, r.s, r.e - r.s);
         /* Replace a contiguous run of bad bytes with a single replacement. */
         luU_skipinvalid(&s, &invalid);
         if (invalid == NULL) {
-            luaL_addlstring(&buff, s.s, e - s.s);
+            luaL_addlstring(&B, s.s, e - s.s);
             /* String was not clean */
-            return luaL_pushresult(&buff), lua_pushboolean(L, 0), 2;
+            return luaL_pushresult(&B), lua_pushboolean(L, 0), 2;
         }
     }
 }
@@ -2062,8 +2057,8 @@ static int Lutf8_normalize_nfc(lua_State *L) {
     const char *e = sl.e, *s = sl.s;
     utfint      starter = 0;
     int         prevcc = 0;
-    luaL_Buffer buff;
     lu_NFC      ctx;
+    luaL_Buffer B;
 
     /* First scan to see if we can find any problems... if not, we may just
      * return the input string unchanged */
@@ -2072,11 +2067,11 @@ static int Lutf8_normalize_nfc(lua_State *L) {
 
     /* We will need to build a new string, this one is not NFC */
     lua_settop(L, 1), lua_pushnil(L); /* slot 2 for luV_grow */
-    luaL_buffinit(L, &buff);
-    luaL_addlstring(&buff, s, scan.s - s);
-    luN_init(&ctx, L, &buff, lu_newslice(scan.s, e - scan.s));
+    luaL_buffinit(L, &B);
+    luaL_addlstring(&B, s, scan.s - s);
+    luN_init(&ctx, L, &B, lu_newslice(scan.s, e - scan.s));
     luN_run(&ctx);
-    return luaL_pushresult(&buff), lua_pushboolean(L, 0), 2;
+    return luaL_pushresult(&B), lua_pushboolean(L, 0), 2;
 }
 
 typedef enum lu_GraphemeState {
@@ -2126,8 +2121,7 @@ static int luG_indic(lu_GraphemeCtx *ctx) {
     const char *probe;
     int         indic_type, saw_linker;
     if (luG_indictype(ctx->ch) != INDIC_CONSONANT) return GS_NO;
-    probed_ch = ctx->next_ch;
-    probe = ctx->next_p;
+    probed_ch = ctx->next_ch, probe = ctx->next_p;
     indic_type = luG_indictype(probed_ch);
     saw_linker = 0;
     while (indic_type) {
@@ -2204,8 +2198,7 @@ static void luG_next(lu_GraphemeCtx *ctx) {
         if (!r) r = luG_extend(ctx);
         if (r == GS_BREAK || r == GS_NO) return;
         if (r == GS_CONTINUE) continue;
-        ctx->p = ctx->next_p;
-        ctx->ch = ctx->next_ch;
+        ctx->p = ctx->next_p, ctx->ch = ctx->next_ch;
     }
 }
 
@@ -2216,8 +2209,7 @@ static int luG_iter(lua_State *L) {
     lu_GraphemeCtx ctx;
     if (pos > end) return lua_pushnil(L), 1;
     ctx.L = L;
-    ctx.s = s;
-    ctx.e = s + end;
+    ctx.s = s, ctx.e = s + end;
     ctx.p = luU_decodechecked(L, s + pos - 1, &ctx.ch);
     luG_next(&ctx);
     lua_pushinteger(L, (ctx.p - s) + 1);
@@ -2282,9 +2274,7 @@ LUALIB_API int luaopen_utf8(lua_State *L) {
 
     lua_pushlstring(L, LU_UTF8PATT, sizeof(LU_UTF8PATT) - 1);
     lua_setfield(L, -2, "charpattern");
-
-    lua_pushliteral(L, LU_VERSION);
-    lua_setfield(L, -2, "version");
+    lua_pushliteral(L, LU_VERSION), lua_setfield(L, -2, "version");
     return 1;
 }
 
