@@ -124,6 +124,12 @@ jobs:
       - name: Check formatting
         run: |
           pipx run --spec clang-format==22.1.8 clang-format --dry-run --Werror lutf8lib.c
+      # The version is written in both lutf8lib.c and lua-utf8.d.lua.
+      - name: Check the version
+        run: |
+          v=$(sed -n 's/^#define LU_VERSION "\([^"]*\)".*/\1/p' lutf8lib.c)
+          echo "LU_VERSION is $v"
+          grep -qx "utf8.version = \"$v\"" lua-utf8.d.lua || { echo "lua-utf8.d.lua differs"; exit 1; }
   finish:
     needs: test_ubuntu
     runs-on: ubuntu-latest
