@@ -1,3 +1,5 @@
 *.h linguist-language=C
 unidata.h linguist-generated=true
+NormalizationTest.txt linguist-generated=true
+GraphemeBreakTest.txt linguist-generated=true
 *.bat text eol=crlf
