@@ -949,7 +949,9 @@ local normalization_test_cases = {}
 -- the Unicode test files sit next to this script
 local dir = arg and arg[0]:match "^(.*[/\\])" or ""
 local f = assert(io.open(dir .. 'NormalizationTest.txt', 'r'))
+local eof = false -- the Unicode test files end with "# EOF"
 for line in f:lines() do
+   eof = line == "# EOF"
    if not line:match("^#") and not line:match("^@") then
       local src, nfc, nfd = line:match "([%w%s]+);([%w%s]+);([%w%s]+)"
       table.insert(normalization_test_cases,
@@ -957,6 +959,7 @@ for line in f:lines() do
    end
 end
 f:close()
+assert(eof and #normalization_test_cases > 0, "NormalizationTest.txt is incomplete")
 
 
 -- test isnfc
@@ -1094,6 +1097,7 @@ assert(nfc_was)
 local grapheme_test_cases = {}
 f = assert(io.open(dir .. 'GraphemeBreakTest.txt', 'r'))
 for line in f:lines() do
+   eof = line == "# EOF"
    if not line:match("^#") and not line:match("^@") then
       local line = line
       line = line:gsub("#.*", "")
@@ -1113,6 +1117,7 @@ for line in f:lines() do
    end
 end
 f:close()
+assert(eof and #grapheme_test_cases > 0, "GraphemeBreakTest.txt is incomplete")
 
 
 -- test grapheme_indices
