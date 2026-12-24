@@ -19,6 +19,7 @@
 #define LU_UTF8_MAX   0x7FFFFFFFu /* max value accepted by encode/decode */
 #define LU_MAXCP      0x10FFFFu   /* largest Unicode codepoint */
 #define lu_iscontp(p) ((*(p) & 0xC0) == 0x80)
+#define lu_u8(c)      ((c) & 0xFF)
 
 /* clang-format off */
 typedef struct lu_Slice { const char *s, *e; } lu_Slice;
@@ -44,14 +45,14 @@ static size_t luU_encode(char *buff, utfint x) {
         x >>= 6;
         mfb >>= 1; /* one less bit remains in the first byte */
     }
-    buff[LU_BUFFSZ - n] = (char)(((~mfb << 1) | x) & 0xFF);
+    buff[LU_BUFFSZ - n] = (char)lu_u8((~mfb << 1) | x);
     return n;
 }
 
 static const char *luU_decode(const char *s, utfint *val, int strict) {
     static const utfint limits[] = {~0u,      0x80u,     0x800u,
                                     0x10000u, 0x200000u, 0x4000000u};
-    int                 c = s[0] & 0xFF;
+    int                 c = lu_u8(s[0]);
     utfint              res = 0;
     if (c >= 0xFE) return NULL; /* would need six or more continuation bytes */
     if (c < 0x80)
@@ -59,7 +60,7 @@ static const char *luU_decode(const char *s, utfint *val, int strict) {
     else {
         int count = 0;
         for (; c & 0x40; c <<= 1) {
-            int cc = s[++count] & 0xFF;
+            int cc = lu_u8(s[++count]);
             if ((cc & 0xC0) != 0x80) return NULL; /* not a continuation byte */
             res = (res << 6) | (cc & 0x3F);
         }
@@ -323,7 +324,7 @@ static int luC_check(utfint ch, nfc_table *e, utfint st, int cc, int pcc) {
 static void luN_merge(uint32_t *src, uint32_t *dest, size_t n1, size_t n2) {
     uint32_t *src2 = src + n1;
     while (n1 && n2) {
-        if ((*src & 0xFF) > (*src2 & 0xFF))
+        if (lu_u8(*src) > lu_u8(*src2))
             *dest++ = *src2++, n2--;
         else
             *dest++ = *src++, n1--;
@@ -350,7 +351,7 @@ static void luN_stablesort(uint32_t *vector, uint32_t *scratch, size_t size) {
     uint32_t *src, *dest, temp;
     size_t    runsize, i, limit = size - 1;
     for (i = 0; i < limit; i += 2)
-        if ((vector[i] & 0xFF) > (vector[i + 1] & 0xFF))
+        if (lu_u8(vector[i]) > lu_u8(vector[i + 1]))
             temp = vector[i], vector[i] = vector[i + 1], vector[i + 1] = temp;
     if (size <= 2) return;
     runsize = 2, src = vector, dest = scratch;
@@ -360,9 +361,9 @@ static void luN_stablesort(uint32_t *vector, uint32_t *scratch, size_t size) {
 }
 
 static void luN_stableinsert(uint32_t *v, size_t size, size_t i) {
-    uint32_t item = v[i], cc = item & 0xFF;
-    for (; i > 0 && cc < (v[i - 1] & 0xFF); --i) v[i] = v[i - 1];
-    for (; i < size - 1 && cc > (v[i + 1] & 0xFF); ++i) v[i] = v[i + 1];
+    uint32_t item = v[i], cc = lu_u8(item);
+    for (; i > 0 && cc < lu_u8(v[i - 1]); --i) v[i] = v[i - 1];
+    for (; i < size - 1 && cc > lu_u8(v[i + 1]); ++i) v[i] = v[i + 1];
     v[i] = item;
 }
 
@@ -406,7 +407,7 @@ static void luV_grow(lu_NFC *ctx, size_t needed) {
 static void luN_sort(lu_NFC *ctx) {
     size_t i;
     for (i = 1; i < ctx->vec_size; i++)
-        if ((ctx->vector[i - 1] & 0xFF) > (ctx->vector[i] & 0xFF)) break;
+        if (lu_u8(ctx->vector[i - 1]) > lu_u8(ctx->vector[i])) break;
     if (i >= ctx->vec_size) return;
     luN_stablesort(ctx->vector, ctx->vector + ctx->vec_max, ctx->vec_size);
     ctx->fixedup = 1;
@@ -420,7 +421,7 @@ static int luN_fixmust1(lu_NFC *ctx, size_t i) {
 
 static int luN_fixdecomp2(lu_NFC *ctx, size_t i, decompose_table *decomp) {
     decompose_table *decomp2 = luN_decompose(decomp->to1);
-    int              markcc = ctx->vector[i] & 0xFF;
+    int              markcc = lu_u8(ctx->vector[i]);
     utfint           mark = ctx->vector[i] >> 8;
     if (!decomp2 || decomp2->canon_cls2 <= markcc
         || !luN_combine(decomp2->to1, mark, &ctx->starter))
@@ -454,9 +455,9 @@ static int luN_fixdecomp(lu_NFC *ctx, size_t i, int markcc, utfint mark) {
 }
 
 static int luN_fix(lu_NFC *ctx, size_t i) {
-    uint32_t markcc = ctx->vector[i] & 0xFF;
+    uint32_t markcc = lu_u8(ctx->vector[i]);
     utfint   mark = ctx->vector[i] >> 8;
-    if (i != 0 && markcc <= (ctx->vector[i - 1] & 0xFF)) return 0;
+    if (i != 0 && markcc <= lu_u8(ctx->vector[i - 1])) return 0;
     if (luN_combine(ctx->starter, mark, &ctx->starter)) {
         ctx->vec_size--;
         memmove(&ctx->vector[i], &ctx->vector[i + 1],
@@ -528,7 +529,7 @@ static int luN_process(lu_NFC *ctx) {
 
 static void luN_accumulate(lu_NFC *ctx) {
     luV_grow(ctx, ctx->vec_size + 1);
-    ctx->vector[ctx->vec_size++] = (ctx->ch << 8) | (ctx->canon_cls & 0xFF);
+    ctx->vector[ctx->vec_size++] = (ctx->ch << 8) | lu_u8(ctx->canon_cls);
 }
 
 static int luN_splitstarter(lu_NFC *ctx, const char *ns) {
@@ -541,10 +542,9 @@ static int luN_splitstarter(lu_NFC *ctx, const char *ns) {
     conv2 = ctx->entry->data2;
     cc2 = luN_findcanon(conv2);
     luV_grow(ctx, ctx->vec_size + 2);
-    ctx->vector[ctx->vec_size++] = (conv1 << 8) | (cc1 & 0xFF);
-    ctx->vector[ctx->vec_size++] = (conv2 << 8) | (cc2 & 0xFF);
-    ctx->s = ns;
-    ctx->prev_cc = cc2;
+    ctx->vector[ctx->vec_size++] = (conv1 << 8) | lu_u8(cc1);
+    ctx->vector[ctx->vec_size++] = (conv2 << 8) | lu_u8(cc2);
+    ctx->s = ns, ctx->prev_cc = cc2;
     return ctx->fixedup = 1;
 }
 
