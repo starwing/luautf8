@@ -181,6 +181,8 @@ assert(utf8.remove("abcdef", -100, -200) == "abcdef")
 assert(utf8.remove("abcdef", -200, -100) == "abcdef")
 assert(utf8.remove("abcdef", 100, 200) == "abcdef")
 assert(utf8.remove("abcdef", 200, 100) == "abcdef")
+assert(utf8.remove("abcdef", nil, 3) == "abcdef")
+assert(utf8.remove("abcdef", nil, 6) == "abcde")
 
 -- indices beyond the range of a C int must not wrap around to small ones
 -- (skipped on Lua 5.1, 5.2 and LuaJIT, which lack math.maxinteger)
