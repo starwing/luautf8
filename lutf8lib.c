@@ -1070,7 +1070,7 @@ static void lu_moveforward(lu_Slice s, lua_Integer *pposi, lua_Integer *pn) {
     n--; /* current position is already on the first character */
     while (n > 0 && posi < len) {
         posi++;
-        while (lu_iscontp(s.s + posi)) posi++; /* skip continuation bytes */
+        while (posi < len && lu_iscontp(s.s + posi)) posi++;
         n--;
     }
     *pposi = posi, *pn = n;
