@@ -548,6 +548,8 @@ do
    assert_error(function() utf8.width("héllo", 0) end, "initial position out of bounds")
    assert_error(function() utf8.width("héllo", -7) end, "initial position out of bounds")
    assert_error(function() utf8.width("héllo", 1, 7) end, "final position out of bounds")
+   assert(utf8.width("你好", 1, 4) == 4) -- 好 starts at byte 4, so it counts whole
+   assert_error(function() utf8.width("héllo", 3) end, "invalid UTF%-8 code")
    assert_error(function() utf8.width("a\255b") end, "invalid UTF%-8 code")
    -- surrogates and code points above U+10FFFF are invalid in strings, as in utf8.lower
    for _, bad in ipairs { "\237\160\128", "\244\144\128\128" } do
