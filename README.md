@@ -229,6 +229,8 @@ local result = utf8.insert("你好", 2, "!")
 
 Deletes a substring from `s`. If neither `i` nor `j` is given, deletes the last UTF-8 character in `s`. If only `i` is given, deletes characters from position `i` to the end of `s`. If `j` is given, deletes characters from position `i` to `j` (both inclusive). `i` and `j` can be negative.
 
+`i` defaults to -1 even when `j` is given, so `utf8.remove(s, nil, j)` deletes at most the last character. Positions outside `s` are clamped to it, as in `utf8.sub`, and if `i` is after `j`, nothing is deleted.
+
 Returns the resulting string.
 
 **Example:**
