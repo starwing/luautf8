@@ -158,7 +158,7 @@ function utf8.upper(s) end
 --- for any other character, which yields that character. Code points above
 --- U+10FFFF raise an error. A number s is converted to a string first; it is
 --- not a code point.
---- @param s string
+--- @param s string|number
 --- @return string
 function utf8.escape(s) end
 
