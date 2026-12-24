@@ -1386,15 +1386,12 @@ static int luM_single(lu_MatchState *ms, const char *s, lu_Slice item) {
 }
 
 static const char *luM_balance(lu_MatchState *ms, const char **p) {
+    const char *s = ms->cur, *msg = "malformed pattern "
+                                    "(missing arguments to " LU_QL("%%b") ")";
     utfint      ch = 0, begin = 0, end = 0;
-    const char *s = ms->cur;
     int         cont = 1;
     *p = luU_decodechecked(ms->L, *p, &begin);
-    if (*p >= ms->pat.e)
-        luaL_error(
-                ms->L,
-                "malformed pattern "
-                "(missing arguments to " LU_QL("%%b") ")");
+    if (*p >= ms->pat.e) luaL_error(ms->L, msg);
     *p = luU_decodechecked(ms->L, *p, &end);
     s = luU_decodechecked(ms->L, s, &ch);
     if (ch != begin) return NULL;
@@ -1700,17 +1697,12 @@ static int luM_gmatch(lua_State *L) {
     lu_MatchState ms;
     lu_Slice      sl = lu_checkslice(L, lua_upvalueindex(1));
     lu_Slice      pl = lu_checkslice(L, lua_upvalueindex(2));
-    const char   *s = sl.s, *es = sl.e, *p = pl.s;
     lua_Integer   pos = lua_tointeger(L, lua_upvalueindex(3));
     lua_Integer   last = lua_tointeger(L, lua_upvalueindex(4));
-    const char   *src;
-    ms.L = L;
-    ms.matchdepth = LU_MAXCCALLS;
-    ms.src = sl, ms.pat = pl;
-    for (src = s + pos; src <= es;) {
-        const char *e;
-        ms.level = 0;
-        ms.cur = src;
+    const char   *src, *e, *s = sl.s, *es = sl.e, *p = pl.s;
+    ms.L = L, ms.matchdepth = LU_MAXCCALLS, ms.src = sl, ms.pat = pl;
+    for (src = s + pos; src <= es; src = luU_next(src, es)) {
+        ms.level = 0, ms.cur = src;
         assert(ms.matchdepth == LU_MAXCCALLS);
         if ((e = luM_match(&ms, p)) != NULL && e - s != last) {
             lua_pushinteger(L, e - s);
@@ -1720,7 +1712,6 @@ static int luM_gmatch(lua_State *L) {
             return luM_pushcaptures(&ms, lu_newslice(src, e - src));
         }
         if (src == es) return 0;
-        src = luU_next(src, es);
     }
     return 0; /* not found */
 }
@@ -1749,17 +1740,14 @@ static void luM_adds(lu_MatchState *ms, luaL_Buffer *B, lu_Slice s) {
             luL_addutf8char(B, ch);
         else {
             news = luU_decodechecked(ms->L, news, &ch); /* skip ESC */
-            if (ch < '0' || ch > '9') {
-                if (ch != LU_ESC)
-                    luaL_error(
-                            ms->L,
-                            "invalid use of " LU_QL(
-                                    "%c") " in replacement string",
-                            LU_ESC);
-                luL_addutf8char(B, ch);
-            } else if (ch == '0')
+            if (ch == '0')
                 luaL_addlstring(B, s.s, s.e - s.s);
-            else {
+            else if (ch < '0' || ch > '9') {
+                const char *msg = "invalid use of " LU_QL(
+                        "%c") " in replacement string";
+                if (ch != LU_ESC) luaL_error(ms->L, msg, LU_ESC);
+                luL_addutf8char(B, ch);
+            } else {
                 luM_pushone(ms, ch - '1', s);
                 luaL_addvalue(B); /* add capture to accumulated result */
             }
