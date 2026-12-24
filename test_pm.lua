@@ -428,6 +428,9 @@ assert(utf8.find("aba", "%f[a%z]") == 3)
 assert(utf8.find("aba", "%f[%z]") == 4)
 assert(not utf8.find("aba", "%f[%l%z]"))
 assert(not utf8.find("aba", "%f[^%l%z]"))
+-- invalid UTF-8 on either side of a frontier raises, as it does elsewhere
+assert_error(function() utf8.find("a\255", "%f[%z]") end, "invalid UTF%-8 code")
+assert_error(function() utf8.find("\255a", "%f[%a]", 2) end, "invalid UTF%-8 code")
 
 do
   local i, e = utf8.find(" alo aalo allo", "%f[%S].-%f[%s].-%f[%S]")
