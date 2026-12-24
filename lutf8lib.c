@@ -306,6 +306,7 @@ static int luC_mark(utfint ch, utfint starter, int cc, int prevcc) {
 static int luC_check(utfint ch, nfc_table *e, utfint st, int cc, int pcc) {
     assert(e->reason >= 0 && e->reason < REASON_MAX);
     switch (e->reason) {
+    default:
     case REASON_MUST_CONVERT_1:
     case REASON_MUST_CONVERT_2: return 0;
     case REASON_MAYBE_CONVERT_1:
@@ -316,7 +317,6 @@ static int luC_check(utfint ch, nfc_table *e, utfint st, int cc, int pcc) {
     case REASON_JAMO_VOWEL: return pcc || st < 0x1100 || st > 0x1112;
     case REASON_JAMO_TRAILING:
         return pcc || st < 0xAC00 || st > 0xD7A3 || (st - 0xAC00) % 28 != 0;
-    default: return 1;
     }
 }
 
@@ -361,15 +361,9 @@ static void luN_stablesort(uint32_t *vector, uint32_t *scratch, size_t size) {
 
 static void luN_stableinsert(uint32_t *v, size_t size, size_t i) {
     uint32_t item = v[i], cc = item & 0xFF;
-    if (i > 0 && cc < (v[i - 1] & 0xFF)) {
-        for (; i > 0 && cc < (v[i - 1] & 0xFF); i--) v[i] = v[i - 1];
-        v[i] = item;
-        return;
-    }
-    if (i < size - 1 && cc > (v[i + 1] & 0xFF)) {
-        for (; i < size - 1 && cc > (v[i + 1] & 0xFF); i++) v[i] = v[i + 1];
-        v[i] = item;
-    }
+    for (; i > 0 && cc < (v[i - 1] & 0xFF); --i) v[i] = v[i - 1];
+    for (; i < size - 1 && cc > (v[i + 1] & 0xFF); ++i) v[i] = v[i + 1];
+    v[i] = item;
 }
 
 static void luL_addutf8char(luaL_Buffer *B, utfint ch);
@@ -474,16 +468,17 @@ static int luN_fix(lu_NFC *ctx, size_t i) {
 
 static int luN_fixone(lu_NFC *ctx, size_t i) {
     nfc_table *mark_entry = luN_quickcheck(ctx->vector[i] >> 8);
-    if (!mark_entry) return 0;
-    switch (mark_entry->reason) {
+    int        reason = mark_entry ? mark_entry->reason : REASON_MAX;
+    switch (reason) {
     case REASON_MUST_CONVERT_1: return luN_fixmust1(ctx, i);
     case REASON_COMBINING_MARK: return luN_fix(ctx, i);
-    /* luN_expandmust2 has expanded these already */
-    case REASON_MUST_CONVERT_2: return 0;
-    /* MAYBE ones are starters, so they never reach the combining run */
+    /* luN_expandmust2 has expanded MUST_CONVERT_2, and MAYBE ones are
+       starters, so neither reaches the combining run */
+    default:
+    case REASON_MAX:
+    case REASON_MUST_CONVERT_2:
     case REASON_MAYBE_CONVERT_1:
     case REASON_MAYBE_CONVERT_2: return 0;
-    default: return 0;
     }
 }
 
@@ -833,8 +828,7 @@ static int Lutf8_byte(lua_State *L) {
     int         lax = lua_toboolean(L, 4);
     if (luU_range(lu_newslice(s, e - s), &posi, &posj)) {
         size_t count = luU_length(lu_newslice(s + posi, posj - posi));
-        if (count >= INT_MAX) /* (size_t -> int) overflow? */
-            return luaL_error(L, "string slice too long");
+        luaL_argcheck(L, count <= INT_MAX, 1, "string slice too long");
         luaL_checkstack(L, (int)count, "string slice too long");
         for (e = s + posj, s = s + posi; s < e; ++n) {
             utfint ch = 0;
@@ -857,9 +851,8 @@ static int Lutf8_codepoint(lua_State *L) {
     const char *se;
     luaL_argcheck(L, posi >= 1, 2, "out of bounds");
     luaL_argcheck(L, posj <= (lua_Integer)len, 3, "out of bounds");
-    if (posi > posj) return 0;  /* empty interval */
-    if (posj - posi >= INT_MAX) /* (lua_Integer -> int) overflow? */
-        return luaL_error(L, "string slice too long");
+    if (posi > posj) return 0; /* empty interval */
+    luaL_argcheck(L, posj - posi < INT_MAX, 1, "string slice too long");
     n = (int)(posj - posi + 1);
     luaL_checkstack(L, n, "string slice too long");
     for (n = 0, se = s + posj, s += posi - 1; s < se; ++n) {
@@ -927,36 +920,34 @@ static void luE_error(lua_State *L, const char *s) {
     luaL_error(L, "invalid escape '<\\%d>'", (unsigned char)*s);
 }
 
+static int luE_digit(utfint ch, int base) {
+    if (ch >= '0' && ch <= '9') return ch - '0';
+    if (base != 16) return -1;
+    if (ch >= 'A' && ch <= 'F') return 10 + (ch - 'A');
+    if (ch >= 'a' && ch <= 'f') return 10 + (ch - 'a');
+    return -1;
+}
+
 static void luE_parse(lua_State *L, lu_Slice *sl, int hex, utfint *pch) {
     const char *s = sl->s, *e = sl->e;
     utfint      code = 0;
-    int         in_bracket = 0, closed = 0, digits = 0;
-    int         base = hex ? 16 : 10;
+    int         in_bracket = 0, digits = 0, base = hex ? 16 : 10;
     if (s < e && *s == '{') ++s, in_bracket = 1;
     for (; s < e; ++s) {
         utfint ch = (unsigned char)*s;
-        if (ch >= '0' && ch <= '9')
-            ch = ch - '0';
-        else if (hex && ch >= 'A' && ch <= 'F')
-            ch = 10 + (ch - 'A');
-        else if (hex && ch >= 'a' && ch <= 'f')
-            ch = 10 + (ch - 'a');
-        else if (in_bracket && ch == '}') {
-            ++s;
-            closed = 1;
+        int    digit = luE_digit(ch, base);
+        if (digit < 0) {
+            if (in_bracket && ch == '}')
+                ++s, in_bracket = 0;
+            else if (in_bracket || digits == 0)
+                luE_error(L, s);
             break;
-        } else if (!in_bracket) {
-            if (digits == 0) luE_error(L, s);
-            break;
-        } else
-            luE_error(L, s);
-        if (code > (LU_MAXCP - ch) / base)
+        }
+        if (code > (LU_MAXCP - digit) / base)
             luaL_error(L, "escape value out of range");
-        code *= base;
-        code += ch;
-        digits++;
+        code = code * base + digit, digits++;
     }
-    if (in_bracket && !closed) luaL_error(L, "unfinished escape");
+    if (in_bracket) luaL_error(L, "unfinished escape");
     if (!digits) luaL_error(L, "invalid escape: expected digit");
     *pch = code;
     sl->s = s;
@@ -1422,13 +1413,12 @@ static const char *luM_maxexpand(lu_MatchState *ms, lu_Slice item) {
     const char *s = ms->cur, *m = s; /* end of the repetitions of item */
     while (luM_single(ms, m, item)) m = luU_next(m, ms->src.e);
     /* try the rest of the pattern, from the most repetitions down */
-    while (s <= m) {
+    for (; s <= m; m = luU_prev(s, m)) {
         const char *res;
         ms->cur = m;
         if ((res = luM_match(ms, item.e + 1)) != NULL) return res;
         /* else didn't match; reduce 1 repetition to try again */
-        if (s == m) return NULL;
-        m = luU_prev(s, m);
+        if (s == m) break;
     }
     return NULL;
 }
@@ -2072,9 +2062,8 @@ static int luG_hangul(lu_GraphemeCtx *ctx) {
     if (hangul1 == HANGUL_L) return (hangul2 != HANGUL_T) ? GS_BIND : GS_NO;
     if (hangul1 == HANGUL_LV || hangul1 == HANGUL_V)
         return (hangul2 == HANGUL_V || hangul2 == HANGUL_T) ? GS_BIND : GS_NO;
-    if (hangul1 == HANGUL_LVT || hangul1 == HANGUL_T)
-        return (hangul2 == HANGUL_T) ? GS_BIND : GS_NO;
-    return GS_NO;
+    assert(hangul1 == HANGUL_LVT || hangul1 == HANGUL_T);
+    return (hangul2 == HANGUL_T) ? GS_BIND : GS_NO;
 }
 
 static int luG_extend(lu_GraphemeCtx *ctx) {

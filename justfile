@@ -3,6 +3,7 @@
 #        just build      build only
 #        just fmt        format lutf8lib.c as the project requires
 #        just cov        rebuild with coverage, run tests, summarize lutf8lib.c
+#        just uncovered  run cov, then list the lutf8lib.c lines it left uncovered
 #        just sig3       list signatures in lutf8lib.c that span 2 / 3 lines
 
 cc := env("CC", "cc")
@@ -55,6 +56,16 @@ cov:
     lcov --capture --directory . --output-file coverage.info --rc branch_coverage=1 --ignore-errors unsupported
     lcov --extract coverage.info '*/lutf8lib.c' --output-file lutf8lib.info --rc branch_coverage=1
     lcov --list lutf8lib.info --rc branch_coverage=1
+
+# Uncovered lines: rebuild the coverage data first, so that the line numbers
+# in lutf8lib.info match the current lutf8lib.c, then print every line lcov
+# recorded with a zero hit count, with its source text.
+uncovered: cov
+    @awk '/^SF:/{z=($0 ~ /\/lutf8lib\.c$/)} z && /^DA:/ && /,0$/ {gsub(/DA:|,0/,""); print}' \
+        lutf8lib.info 2>/dev/null | sort -n | while read -r ln; do \
+        src=$(sed -n "${ln}p" lutf8lib.c 2>/dev/null); \
+        echo "L$ln: $src"; \
+    done
 
 # Signature line check: same steps as the former .lutf8_sig3.py
 check-sig:
