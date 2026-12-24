@@ -701,7 +701,7 @@ static int luT_isalnum(utfint ch) {
 
 static lua_Integer luW_width(utfint ch, lua_Integer ambi, lua_Integer def) {
     if (luT_in(unprintable_table, ch)) return def;
-    if (luT_in(compose_table, ch)) return def;
+    if (luT_in(zerowidth_table, ch)) return def;
     if (luT_in(doublewidth_table, ch)) return 2;
     if (luT_in(ambiwidth_table, ch)) return ambi;
     return 1;

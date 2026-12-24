@@ -536,6 +536,11 @@ do
    -- Unprintable characters
    assert(utf8.width(E '%x{200B}') == 0)                 -- U+200B (zero-width space)
    assert(utf8.width(E '%x{200B}', nil, nil, 1, 4) == 4) -- with custom default width
+   -- non-spacing marks take no column, spacing marks do
+   assert(utf8.width(0x301) == 0 and utf8.width(0xFE0F) == 0)
+   assert(utf8.width(0x9BE) == 1)                  -- BENGALI VOWEL SIGN AA (Mc)
+   assert(utf8.width(0x302E) == 2)                 -- HANGUL SINGLE DOT TONE MARK (Mc, wide)
+   assert(utf8.width(E '%x{FF76}%x{FF9E}') == 2)   -- halfwidth KA and voiced sound mark
 
    -- Ranges
    assert(utf8.width("héllo", -3) == 3 and utf8.width("héllo", 7) == 0)
