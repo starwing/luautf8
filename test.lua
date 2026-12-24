@@ -7,9 +7,10 @@ local function get_codes(s)
    return table.concat({ utf8.byte(s, 1, -1) }, ' ')
 end
 
+--- @param f fun()
 local function assert_error(f, msg)
    local s, e = pcall(f)
-   return assert(not s and assert(e):match(msg))
+   return assert(not s and tostring(assert(e)):match(msg))
 end
 
 local t = { 20985, 20984, 26364, 25171, 23567, 24618, 20861 }
@@ -153,6 +154,7 @@ assert(utf8.insert("abcdef", "3", "...") == "ab...cdef")
 assert(utf8.insert("abcdef", "0", "...") == "abcdef...")
 assert_error(function() utf8.insert("abcdef", "x", "...") end, "number expected")
 if math.type then
+   --- @diagnostic disable-next-line: param-type-mismatch
    assert_error(function() utf8.insert("abcdef", 1.5, "...") end, "integer representation")
 end
 -- with no indices, remove deletes the last character
