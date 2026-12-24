@@ -38,7 +38,7 @@ jobs:
           luarocksVersion: "3.13.0"
       - name: Build
         run: |
-          luarocks make $ROCKSPEC CFLAGS="-O3 -fPIC -Wall -Wextra" LIBFLAG="-shared"
+          luarocks make $ROCKSPEC CFLAGS="-O3 -fPIC -Wall -Wextra -Werror" LIBFLAG="-shared"
       - name: Run Tests
         run: |
           lua test.lua && lua test_pm.lua && lua test_compat.lua
