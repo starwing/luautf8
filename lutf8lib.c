@@ -1613,12 +1613,16 @@ static int luM_nospecials(lu_Slice pat) {
 
 static int luM_findplain(lu_MatchState *ms, lu_Slice c) {
     const char *s2, *e2;
-    if ((s2 = luM_memfind(c, ms->pat)) != NULL) {
+    while ((s2 = luM_memfind(c, ms->pat)) != NULL) {
         e2 = s2 + (ms->pat.e - ms->pat.s);
-        if (lu_iscontp(e2)) e2 = luU_next(e2, ms->src.e);
-        lua_pushinteger(ms->L, luM_posindex(ms, s2) + 1);
-        lua_pushinteger(ms->L, luM_posindex(ms, e2));
-        return 2;
+        c.s = s2 + 1;
+        /* a match must cover whole characters */
+        if ((s2 == ms->src.s || !lu_iscontp(s2))
+            && (e2 == s2 || !lu_iscontp(e2))) {
+            lua_pushinteger(ms->L, luM_posindex(ms, s2) + 1);
+            lua_pushinteger(ms->L, luM_posindex(ms, e2));
+            return 2;
+        }
     }
     return 0;
 }
