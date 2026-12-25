@@ -595,4 +595,4 @@ harness directly, for example `./fuzz-clean -max_total_time=60`.
 
 
 ## License
-It uses the same license as Lua: http://www.lua.org/license.html
+MIT License, the same license as Lua (http://www.lua.org/license.html); see [LICENSE](LICENSE).
