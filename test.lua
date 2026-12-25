@@ -351,6 +351,9 @@ do
    assert(utf8.reverse("\204\129") == "\204\129")
    assert(utf8.reverse("\204\129\204\162ab") == "ba\204\129\204\162")
    assert(utf8.reverse("a\204\129b") == "ba\204\129")
+   -- spacing marks stay with their base too, as in a grapheme cluster
+   assert(utf8.reverse("xका") == "काx" and utf8.reverse("xকা") == "কাx")
+   assert(utf8.reverse("xका", true) == "ाकx")
    -- stray continuation bytes after a character used to abort on an assert
    for _, bad in ipairs { "a\128", "abc\128", "a\128\128", "\195\169\128", "\128" } do
       assert_error(function() utf8.reverse(bad) end, "invalid UTF%-8 code")

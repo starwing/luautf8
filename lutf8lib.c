@@ -791,6 +791,11 @@ static int Lutf8_sub(lua_State *L) {
     return lua_pushliteral(L, ""), 1;
 }
 
+static int luT_attaches(utfint code) {
+    if (code < compose_table[0].first) return 0;
+    return luT_iscompose(code) || luT_in(spacing_mark_table, code);
+}
+
 static int Lutf8_reverse(lua_State *L) {
     lu_Slice    sl = lu_checkslice(L, 1);
     const char *prev, *pprev, *e = sl.e, *s = sl.s;
@@ -810,7 +815,7 @@ static int Lutf8_reverse(lua_State *L) {
             if (luU_decodechecked(L, pprev, &code) != prev)
                 return luaL_error(L, "invalid UTF-8 code");
             if (luU_invalidcp(code)) return luaL_error(L, "invalid UTF-8 code");
-            if (code < compose_table[0].first || !luT_iscompose(code))
+            if (!luT_attaches(code))
                 luaL_addlstring(&B, pprev, e - pprev), e = pprev;
         }
         luaL_addlstring(&B, s, e - s); /* marks with no base before them */

@@ -71,8 +71,8 @@ matches combining marks such as U+0301 (`%T` matches everything else).
 Note: `utf8.len` and `utf8.reverse` also accept an optional trailing `lax`
 boolean (an extension for `utf8.reverse`): when true, invalid UTF-8 sequences
 are processed leniently instead of raising an error. For `utf8.reverse`, `lax`
-also changes the result for valid input: without it, combining marks stay
-after the character they follow (`utf8.reverse("e\u{301}x")` gives
+also changes the result for valid input: without it, combining and spacing
+marks stay after the character they follow (`utf8.reverse("e\u{301}x")` gives
 `"xe\u{301}"`); with it, each code point is reversed on its own. Other
 grapheme clusters, such as flags and emoji ZWJ sequences, are reversed code
 point by code point in both modes.
