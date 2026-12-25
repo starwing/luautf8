@@ -3267,6 +3267,8 @@ UD_STATIC range_table cntrl_table[] = {
 };
 
 UD_STATIC range_table zerowidth_table[] = {
+    { 0x0, 0x1F, 1 },
+    { 0x7F, 0x9F, 1 },
     { 0x300, 0x36F, 1 },
     { 0x483, 0x489, 1 },
     { 0x591, 0x5BD, 1 },

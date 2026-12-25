@@ -395,7 +395,7 @@ end
 assert(utf8.codepoint(utf8.char(0xD7FF)) == 0xD7FF and utf8.codepoint(utf8.char(0xE000)) == 0xE000)
 assert_error(function() utf8.codepoint("\237\191\191") end, "invalid UTF%-8 code") -- U+DFFF
 assert(utf8.codepoint(utf8.char(0x7FFFFFFF), 1, 1, true) == 0x7FFFFFFF)
-assert(utf8.width(0) == 1 and utf8.lower(0) == 0 and utf8.upper(0) == 0)
+assert(utf8.width(0) == 0 and utf8.lower(0) == 0 and utf8.upper(0) == 0)
 
 -- test escape
 assert_error(function() E "%{1a1}" end, "invalid escape 'a'")
@@ -521,7 +521,7 @@ do
    assert(utf8.width('hello你好') == 9) -- 5 + 4
 
    -- Zero-width characters
-   assert(utf8.width('नमस्ते\2') == 5) -- Original test (combining marks)
+   assert(utf8.width('नमस्ते\2') == 4) -- combining marks and a control character
 
    -- Ambiguous-width characters
    local amb_char = string.char(0xC2, 0xA1)       -- U+00A1 ¡ (inverted exclamation)
@@ -541,6 +541,9 @@ do
    assert(utf8.width(0x9BE) == 1)                  -- BENGALI VOWEL SIGN AA (Mc)
    assert(utf8.width(0x302E) == 2)                 -- HANGUL SINGLE DOT TONE MARK (Mc, wide)
    assert(utf8.width(E '%x{FF76}%x{FF9E}') == 2)   -- halfwidth KA and voiced sound mark
+   -- control characters are unprintable too
+   assert(utf8.width("a\tb\n") == 2 and utf8.width("\27[0m") == 3)
+   assert(utf8.width(0x85, nil, 2) == 2)
 
    -- Ranges
    assert(utf8.width("héllo", -3) == 3 and utf8.width("héllo", 7) == 0)

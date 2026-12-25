@@ -616,7 +616,7 @@ do
         end
     end
     local cntrl = "Cc Cf"
-    local zerowidth = "Mn Me"
+    local zerowidth = "Mn Me Cc"
     local digit = "Nd"
     local alnum_extend = "Nd Nl No"
     local punct = "Sk Sc Sm Pc Pd Ps Pe Pi Pf Po"
