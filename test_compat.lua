@@ -1,7 +1,8 @@
 local utf8 = require 'lua-utf8'
 print('testing utf8 library')
 
-local _no32 = false
+-- integers reach C as 32-bit ints on 32-bit Lua 5.1 and LuaJIT
+local _no32 = select(2, pcall(utf8.width, 0xAD, 1, 2 ^ 31)) ~= 2 ^ 31
 
 assert(utf8.sub("123456789", 2, 4) == "234")
 assert(utf8.sub("123456789", 7) == "789")
@@ -77,8 +78,11 @@ assert(utf8.fold(65) == 97)
 -- code point arguments must be integers from 0 to 0x10FFFF
 for _, f in ipairs { utf8.lower, utf8.upper, utf8.title, utf8.fold } do
    assert(f(0x10FFFF) == 0x10FFFF)
-   for _, bad in ipairs { -1, 0x110000, 2 ^ 32 + 0x61, math.maxinteger or (2 ^ 53) } do
+   for _, bad in ipairs { -1, 0x110000 } do
       assert(not pcall(f, bad))
+   end
+   if not _no32 then
+      assert(not pcall(f, 2 ^ 32 + 0x61) and not pcall(f, math.maxinteger or (2 ^ 53)))
    end
    if math.type then assert(not pcall(f, 97.5)) end -- 5.1 truncates floats
 end

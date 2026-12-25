@@ -13,6 +13,13 @@ local function assert_error(f, msg)
    return assert(not s and tostring(assert(e)):match(msg))
 end
 
+-- integers reach C as 32-bit ints on 32-bit Lua 5.1 and LuaJIT, so values
+-- beyond that range are only tested where lua_Integer is wider
+local int64 = select(2, pcall(utf8.width, 0xAD, 1, 2 ^ 31)) == 2 ^ 31
+local function wide(...)
+   if int64 then return ... end
+end
+
 local t = { 20985, 20984, 26364, 25171, 23567, 24618, 20861 }
 -- test escape & len
 assert(get_codes(E "%123%xabc%x{ABC}%d%u{456}") == '123 2748 2748 100 456')
@@ -48,7 +55,7 @@ assert(select(1, utf8.charpos("abc", -100, 1)) == 2)
 -- positions after the end are taken as #s + 1, and with n = 0, next() finds
 -- no character at position 0
 for _, f in ipairs { utf8.charpos, utf8.next } do
-   for _, i in ipairs { 5, 100, math.maxinteger or (2 ^ 53) } do
+   for _, i in ipairs { 5, 100, wide(math.maxinteger or (2 ^ 53)) } do
       assert(select('#', f("abc", i, 0)) == 0 and select('#', f("abc", i, 1)) == 0)
       assert(f("abc", i, -1) == 3 and f("abc", i, -3) == 1)
    end
@@ -115,7 +122,7 @@ assert_error(function() utf8.char(-1) end, "bad argument #1 to 'char' %(value ou
 -- like Lua's utf8.char, it accepts values up to 0x7FFFFFFF (six bytes)
 assert(utf8.char(0x110000) == "\244\144\128\128")
 assert(utf8.char(0x7FFFFFFF) == "\253\191\191\191\191\191")
-for _, big in ipairs { 0x80000000, 2 ^ 32, 2 ^ 32 + 65, -2 ^ 32, math.maxinteger or (2 ^ 53) } do
+for _, big in ipairs { wide(0x80000000, 2 ^ 32, 2 ^ 32 + 65, -2 ^ 32, math.maxinteger or (2 ^ 53)) } do
    assert_error(function() utf8.char(65, big) end, "bad argument #2 to 'char' %(value out of range%)")
 end
 assert(utf8.char(0x10FFFF) == "\244\143\191\191")
@@ -487,7 +494,7 @@ end
 -- like Lua's, the iterator stops on a state outside the string
 do
    local f, str = utf8.codes("abcdef")
-   for _, n in ipairs { -1, 6, 7, 2 ^ 31, 2 ^ 32, 2 ^ 32 + 3 } do
+   for _, n in ipairs { -1, 6, 7, wide(2 ^ 31, 2 ^ 32, 2 ^ 32 + 3) } do
       assert(f(str, n) == nil)
    end
    assert(f(str, 0) == 1 and f(str, 3) == 4)
@@ -744,7 +751,7 @@ assert(select('#', utf8.widthindex("abcdef", 6)) == 3)
 
 -- code point arguments of utf8.width must be integers from 0 to 0x10FFFF
 -- (Lua 5.1 and 5.2 truncate fractions)
-for _, bad in ipairs { -1, 0x110000, 2 ^ 32 + 0x4E2D, math.type and 0x4E2D + 0.5 or -2 } do
+for _, bad in ipairs { -1, 0x110000, math.type and 0x4E2D + 0.5 or -2, wide(2 ^ 32 + 0x4E2D) } do
    assert(not pcall(utf8.width, bad))
 end
 assert(utf8.width(0x10FFFF) == 1 and utf8.width(0x4E2D) == 2)
@@ -770,7 +777,7 @@ do
 end
 
 -- widths, ambiwidth and default are not narrowed to 32 bits
-if (math.maxinteger or (2 ^ 53)) > 2 ^ 32 then
+if int64 then
    local shy = "\194\173" -- U+00AD gets the default width
    assert(utf8.widthindex("abc", 2 ^ 32 + 1) == 3)
    assert(select('#', utf8.widthindex("abc", 2 ^ 32 + 1)) == 1)
@@ -958,7 +965,7 @@ assert(utf8.invalidoffset("abc\254def", -2) == nil)
 assert(utf8.invalidoffset("abc\254def", -3) == nil)
 assert(utf8.invalidoffset("abc\254def", -4) == 4)
 assert(utf8.invalidoffset("abc\254def", -5) == 4)
-for _, i in ipairs { 8, 1000, 2 ^ 32 + 1, math.maxinteger or (2 ^ 53) } do
+for _, i in ipairs { 8, 1000, wide(2 ^ 32 + 1, math.maxinteger or (2 ^ 53)) } do
    assert(utf8.invalidoffset("abc\254def", i) == nil)
 end
 
