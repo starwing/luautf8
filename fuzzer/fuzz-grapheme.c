@@ -192,12 +192,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size)
 
 int LLVMFuzzerInitialize(int *argc, char ***argv)
 {
-	L = luaL_newstate();
-	luaL_openlibs(L);
-	lua_getglobal(L, "require");
-	lua_pushstring(L, "lua-utf8");
-	lua_call(L, 1, 1);
-	lua_setglobal(L, "utf8");
+	L = open_lua_utf8((*argv)[0]);
 
 	UErrorCode errcode = U_ZERO_ERROR;
 	conv = ucnv_open("utf8", &errcode);

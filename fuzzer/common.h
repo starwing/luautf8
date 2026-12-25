@@ -3,6 +3,11 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <string.h>
+
+#include "lua.h"
+#include "lualib.h"
+#include "lauxlib.h"
 
 /* Adapted from mb_utf8_to_wchar (from the PHP codebase) */
 static bool php_mbstring_check_utf8(const unsigned char *in, size_t in_len)
@@ -61,4 +66,27 @@ static bool php_mbstring_check_utf8(const unsigned char *in, size_t in_len)
 	return true;
 }
 
+/* A Lua state with the module in the global utf8.  It is loaded from the
+ * directory the harness is in, so that the build with sanitizers is fuzzed
+ * whatever the current directory and LUA_CPATH are. */
+static lua_State *open_lua_utf8(const char *argv0)
+{
+	const char *slash = strrchr(argv0, '/');
+	lua_State *L = luaL_newstate();
+	luaL_openlibs(L);
+	lua_getglobal(L, "package");
+	if (slash)
+		lua_pushlstring(L, argv0, slash - argv0);
+	else
+		lua_pushliteral(L, ".");
+	lua_pushliteral(L, "/lua-utf8.so");
+	lua_concat(L, 2);
+	lua_setfield(L, -2, "cpath");
+	lua_pop(L, 1);
+	lua_getglobal(L, "require");
+	lua_pushstring(L, "lua-utf8");
+	lua_call(L, 1, 1);
+	lua_setglobal(L, "utf8");
+	return L;
+}
 #endif

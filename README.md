@@ -580,11 +580,26 @@ does not read `LUA`.
 Character Database files listed at the top of the script in a `UCD` directory
 in the repository root and run `lua parseucd.lua` there, with Lua 5.2 or later.
 
-The libFuzzer harnesses in `fuzzer/` are built by running `make` in that
-directory; they need `clang`, `pkg-config` and the Lua development files, and
-`fuzz-normalize` and `fuzz-grapheme` also need ICU. `make LUA=lua5.4` builds
-against another Lua, as `pkg-config` names it; the default is `lua5.1`. Run a
-harness directly, for example `./fuzz-clean -max_total_time=60`.
+The libFuzzer harnesses in `fuzzer/` need clang with libFuzzer, `pkg-config`,
+the Lua development files and ICU. On Debian and Ubuntu, install `clang
+libclang-rt-dev pkg-config liblua5.1-0-dev libicu-dev`. In `fuzzer/`, `make`
+builds them and `make fuzz` runs each for 60 seconds (`make fuzz SECS=600` for
+longer), keeping the inputs it finds in `fuzzer/corpus/` for the next run.
+`make LUA=lua5.4` builds against another Lua, as `pkg-config` names it; the
+default is `lua5.1`.
+
+A failure stops `make fuzz` and leaves the input in a `crash-*` file;
+`./fuzz-clean crash-...` (with the harness that failed) runs it again. Run a
+harness directly to pass other libFuzzer options, for example
+`./fuzz-clean -max_total_time=60 corpus/fuzz-clean`.
+
+`fuzz-normalize` and `fuzz-grapheme` compare the module with ICU, which must
+implement the same Unicode version as `unidata.h` (Unicode 17, ICU 78) for a
+full comparison. With an older ICU, `fuzz-normalize` skips characters that
+version lacks, and `fuzz-grapheme` only checks for crashes.
+
+On macOS, Apple's clang has no libFuzzer; install `llvm`, `lua`, `icu4c` and
+`pkgconf` with Homebrew, and `make` uses them.
 
 ## Improvements Needed
 
