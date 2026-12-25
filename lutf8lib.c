@@ -869,16 +869,21 @@ static int Lutf8_codepoint(lua_State *L) {
     return n;
 }
 
+static utfint luL_checkcp(lua_State *L, int idx, utfint max) {
+    lua_Integer code = luaL_checkinteger(L, idx);
+    /* signed, as lua_Integer is a 32-bit int on 32-bit Lua 5.1 */
+    luaL_argcheck(
+            L, 0 <= code && code <= (lua_Integer)max, idx,
+            "value out of range");
+    return (utfint)code;
+}
+
 static int Lutf8_char(lua_State *L) {
     int         i, n = lua_gettop(L);
     luaL_Buffer B;
     luaL_buffinit(L, &B);
-    for (i = 1; i <= n; ++i) {
-        lua_Integer code = luaL_checkinteger(L, i);
-        luaL_argcheck(
-                L, 0 <= code && code <= LU_UTF8_MAX, i, "value out of range");
-        luL_addutf8char(&B, (utfint)code);
-    }
+    for (i = 1; i <= n; ++i)
+        luL_addutf8char(&B, luL_checkcp(L, i, LU_UTF8_MAX));
     return luaL_pushresult(&B), 1;
 }
 
@@ -886,11 +891,8 @@ static int Lutf8_char(lua_State *L) {
     static int Lutf8_##name(lua_State *L) {                     \
         int t = lua_type(L, 1);                                 \
         if (t == LUA_TNUMBER) {                                 \
-            lua_Integer code = luaL_checkinteger(L, 1);         \
-            luaL_argcheck(                                      \
-                    L, 0 <= code && code <= LU_MAXCP, 1,        \
-                    "value out of range");                      \
-            lua_pushinteger(L, lu_to##name((utfint)code));      \
+            utfint code = luL_checkcp(L, 1, LU_MAXCP);          \
+            lua_pushinteger(L, lu_to##name(code));              \
         } else if (t == LUA_TSTRING) {                          \
             luaL_Buffer B;                                      \
             lu_Slice    sl = lu_checkslice(L, 1);               \
@@ -1182,15 +1184,15 @@ static int luW_string(lua_State *L) {
 }
 
 static int Lutf8_width(lua_State *L) {
-    lua_Integer code, ambi, def, w;
+    utfint      code;
+    lua_Integer ambi, def, w;
     int         t = lua_type(L, 1);
     if (t != LUA_TNUMBER && t != LUA_TSTRING)
         return luL_typeerror(L, 1, "number/string");
     if (t == LUA_TSTRING) return luW_string(L);
-    code = luaL_checkinteger(L, 1);
-    luaL_argcheck(L, 0 <= code && code <= LU_MAXCP, 1, "value out of range");
+    code = luL_checkcp(L, 1, LU_MAXCP);
     ambi = luW_opt(L, 2, &def);
-    w = luW_width((utfint)code, ambi, def);
+    w = luW_width(code, ambi, def);
     return lua_pushinteger(L, w), 1;
 }
 
