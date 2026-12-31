@@ -13,7 +13,7 @@
 
 /* UTF-8 string operations */
 
-#define LU_VERSION "0.3.0" /* value of utf8.version */
+#define LU_VERSION "0.4.0" /* value of utf8.version */
 
 #define LU_BUFFSZ     8           /* entries in a small on-stack buffer */
 #define LU_UTF8_MAX   0x7FFFFFFFu /* max value accepted by encode/decode */

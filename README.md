@@ -77,7 +77,7 @@ marks stay after the character they follow (`utf8.reverse("e\u{301}x")` gives
 grapheme clusters, such as flags and emoji ZWJ sequences, are reversed code
 point by code point in both modes.
 
-[3]: https://www.lua.org/manual/5.4/manual.html#6.4
+[3]: https://www.lua.org/manual/5.5/manual.html#6.5
 
 
 Some routines in the string module don't need Unicode support:
@@ -102,7 +102,7 @@ module is built for an older Lua; for example, `utf8.offset` also returns the
 byte position where the character ends. The one exception is that with `lax`,
 `utf8.len` also counts malformed sequences instead of failing on them.
 
-[4]: https://www.lua.org/manual/5.4/manual.html#6.5
+[4]: https://www.lua.org/manual/5.5/manual.html#6.6
 
 `utf8.codepoint` and `utf8.codes` also accept Lua's optional `lax` boolean
 argument: when true, encoded surrogates and code points above U+10FFFF are
@@ -123,7 +123,7 @@ read their patterns as UTF-8, so they raise an error for it; match one
 character with `"."` there instead.
 
 `utf8.version` is the version of this module as a string, such as
-`"0.3.0"`. Lua's `utf8` library has no such field.
+`"0.4.0"`. Lua's `utf8` library has no such field.
 
 Some routines are new, providing Unicode-specific functions:
 
@@ -445,6 +445,66 @@ for from, to in utf8.grapheme_indices(s) do
   count = count + 1
 end
 ```
+
+## v0.4.0 Changes
+
+### Lua 5.5 alignment
+
+- `utf8.char` accepts code points up to 0x7FFFFFFF, as Lua does; 0.3.0
+  rejected anything above U+10FFFF.
+- `utf8.charpattern` accepts lead bytes up to 0xFD, as Lua does; it used to
+  stop at 0xF4.
+- `utf8.offset` reports an out-of-range `i` as "position out of bounds", as
+  Lua does.
+- `utf8.gmatch` honors Lua 5.4's `init` argument; it used to ignore it.
+- `utf8.codes` raises on a stray continuation byte.
+
+### Behavior changes
+
+- `utf8.byte` rejects surrogates and code points above U+10FFFF unless `lax`
+  is given; it used to return them.
+- The case functions (`utf8.upper`, `utf8.lower`, `utf8.title`, `utf8.fold`)
+  and `utf8.ncasecmp` reject surrogates and code points above U+10FFFF, and
+  check a code point given as a number.
+- The width functions reject surrogates and code points above U+10FFFF, and
+  reject a negative `ambiwidth` or `default`.
+- Control characters take the `default` width in the width functions.
+- `utf8.widthlimit` keeps zero-width characters, such as combining marks,
+  with the character before them.
+- `utf8.reverse` keeps spacing marks with their base character, and keeps
+  leading combining marks, which it used to drop.
+- `utf8.reverse` raises on a stray continuation byte; 0.3.0 aborted the
+  process on a failed assertion.
+- `utf8.charpos` and `utf8.next` raise when the character they return is not
+  valid UTF-8 or is followed by a stray continuation byte.
+- `utf8.escape` raises for a code point above U+10FFFF and for `%x` or `%u`
+  at the end of the input; both used to produce a result.
+- A plain `utf8.find` reports only matches of whole characters.
+- `%c` matches `\n` and `\r` again.
+- A `%f` frontier raises "invalid UTF-8 code" when it has to decode an
+  invalid byte on either side; it used to read that byte as code point 0.
+- `utf8.gsub` accepts only ASCII digits as capture references in a
+  replacement string.
+- `utf8.grapheme_indices` checks `i` and `j`: `i` must be the first byte of a
+  character and `j` the last byte of one, and no cluster extends past `j`.
+
+### Other
+
+- `unidata.h` still comes from Unicode 17.0.0; its tables are now `const` and
+  its header records the Unicode version it was generated from.
+- `parseucd.lua` reads the UCD files with one line parser, and checks that
+  the generated tables are sorted and disjoint.
+- Position captures in the pattern functions are converted to character
+  indices in linear time, the table lookups are unified in two generated
+  binary searches, and a 64-bit index no longer overflows a C `int`.
+- A `just` file wraps the local workflow. The CI also runs the tests on i386
+  and under AddressSanitizer and UndefinedBehaviorSanitizer, and checks the
+  formatting, the version in `lua-utf8.d.lua` and that `parseucd.lua`
+  reproduces `unidata.h`.
+- The fuzzers build against any Lua version, and compare with ICU only where
+  its Unicode version cannot matter.
+- `lua-utf8.d.lua` matches the implementation, including the two forms of
+  `utf8.insert`.
 
 ## v0.3.0 Changes
 

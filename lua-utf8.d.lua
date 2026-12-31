@@ -1,7 +1,7 @@
 --- @meta lua-utf8
 
 -- Type definitions for luautf8 (https://github.com/starwing/luautf8).
--- API reference: README.md. Compatible with Lua 5.3 utf8 library.
+-- API reference: README.md. Compatible with Lua 5.5 utf8 library.
 
 local utf8 = {}
 
@@ -9,12 +9,12 @@ local utf8 = {}
 
 --- Version of this library, the value LU_VERSION in lutf8lib.c holds.
 --- @type string
-utf8.version = "0.3.0"
+utf8.version = "0.4.0"
 
 --- Pattern matching the exact location of a UTF-8 byte sequence in a string.
 utf8.charpattern = "[\0-\x7F\xC2-\xFD][\x80-\xBF]*"
 
--- ==================== Lua 5.3 utf8 compatibility ====================
+-- ==================== Lua 5.5 utf8 compatibility ====================
 
 --- Returns the byte positions where the n-th character of s, counting from
 --- the character at byte position i (default 1, or #s + 1 when n is
